@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import type { Piercing, PiercingPlace, PiercingZone } from "@/lib/types";
 import type { PanelProps } from "./AdminApp";
 import { api, form, json } from "./api";
 import { shrinkPhoto } from "./shrink";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb } from "./ui";
+import { sendPicked } from "./upload";
 
 type Actions = Pick<PanelProps, "reload" | "explain">;
 
@@ -147,38 +148,15 @@ function PlaceRow({ place, ...actions }: { place: PiercingPlace } & Actions) {
   );
 }
 
-/** One zone: its two names, its places with their prices, and the form for adding a place. */
-function ZoneCard({ zone, ...actions }: { zone: PiercingZone } & Actions) {
+/** A zone's two names, editable in place, with the button that deletes the zone. */
+function ZoneName({ zone, ...actions }: { zone: PiercingZone } & Actions) {
   const [zoneKa, setZoneKa] = useState(zone.name.ka);
   const [zoneEn, setZoneEn] = useState(zone.name.en);
-  const [nameKa, setNameKa] = useState("");
-  const [nameEn, setNameEn] = useState("");
-  const [price, setPrice] = useState("");
-  const [noteKa, setNoteKa] = useState("");
-  const [noteEn, setNoteEn] = useState("");
   const rename = useAction(actions);
-  const add = useAction(actions);
   const renamed = zoneKa.trim() !== zone.name.ka || zoneEn.trim() !== zone.name.en;
 
-  async function addPlace(event: FormEvent) {
-    event.preventDefault();
-    const added = await add.run(() =>
-      api(
-        `/piercing/zones/${zone.id}/places`,
-        json("POST", { name: { ka: nameKa, en: nameEn }, note: { ka: noteKa, en: noteEn }, price })
-      )
-    );
-    if (added) {
-      setNameKa("");
-      setNameEn("");
-      setPrice("");
-      setNoteKa("");
-      setNoteEn("");
-    }
-  }
-
   return (
-    <li className="rounded-[14px] border border-cream/14 bg-ink p-4 sm:p-5">
+    <>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -218,6 +196,42 @@ function ZoneCard({ zone, ...actions }: { zone: PiercingZone } & Actions) {
           <Notice kind="error">{rename.error}</Notice>
         </div>
       )}
+    </>
+  );
+}
+
+/** One zone: its two names, its places with their prices, and the form for adding a place. */
+function ZoneCard({ zone, ...actions }: { zone: PiercingZone } & Actions) {
+  const [nameKa, setNameKa] = useState("");
+  const [nameEn, setNameEn] = useState("");
+  const [price, setPrice] = useState("");
+  const [noteKa, setNoteKa] = useState("");
+  const [noteEn, setNoteEn] = useState("");
+  const add = useAction(actions);
+
+  async function addPlace(event: FormEvent) {
+    event.preventDefault();
+    const added = await add.run(() =>
+      api(
+        `/piercing/zones/${zone.id}/places`,
+        json("POST", { name: { ka: nameKa, en: nameEn }, note: { ka: noteKa, en: noteEn }, price })
+      )
+    );
+    if (added) {
+      setNameKa("");
+      setNameEn("");
+      setPrice("");
+      setNoteKa("");
+      setNoteEn("");
+    }
+  }
+
+  return (
+    <li className="rounded-[14px] border border-cream/14 bg-ink p-4 sm:p-5">
+      {/* The key is the names, so only the name fields start afresh once a
+          rename is saved. The rest of the card stays: an unsaved change in
+          one of its places, or a new place half filled in, is not lost. */}
+      <ZoneName key={`${zone.name.ka}:${zone.name.en}`} zone={zone} {...actions} />
 
       <p className="field-label mt-5">
         ადგილები და ფასები <span className="font-normal text-muted">({zone.places.length})</span>
@@ -366,9 +380,8 @@ function ZonesCard({ zones, ...actions }: { zones: PiercingZone[] } & Actions) {
         <Hint className="mt-4">ზონები ჯერ არ არის დამატებული.</Hint>
       ) : (
         <ul className="mt-5 flex flex-col gap-3.5">
-          {/* the key includes the names, so the card starts afresh once a rename is saved */}
           {zones.map((zone) => (
-            <ZoneCard key={`${zone.id}:${zone.name.ka}:${zone.name.en}`} zone={zone} {...actions} />
+            <ZoneCard key={zone.id} zone={zone} {...actions} />
           ))}
         </ul>
       )}
@@ -445,41 +458,51 @@ export function PiercingPanel({ zones, piercings, artists, reload, explain }: Pa
   /** which photos the grid shows: all, those attached to nobody, or one artist's */
   const [show, setShow] = useState("all");
   const picker = useRef<HTMLInputElement>(null);
+  const photoHint = useId();
+  const artistHint = useId();
 
   const hasPlaces = zones.some((zone) => zone.places.length > 0);
+  // the artist filter offers only artists who have piercings
+  const piercers = artists.filter((a) => piercings.some((piercing) => piercing.artist?.id === a.id));
+
+  // A choice whose option is no longer in its list counts as not made: the
+  // place was deleted in the price list above, the artist was deleted, or the
+  // piercer's last photo went to someone else. The drop-downs are given these
+  // values, so they show what the form really holds, not their first option
+  // standing in for a choice that is gone.
+  const chosenPlace = zones.some((zone) => zone.places.some((p) => p.id === place)) ? place : "";
+  const chosenArtist = artists.some((a) => a.id === artist) ? artist : "";
+  const filter = show === "all" || show === "none" || piercers.some((a) => a.id === show) ? show : "all";
+  // and the filter forgets it, or it would switch itself back on with that piercer's next photo
+  if (filter !== show) setShow(filter);
 
   async function upload(event: FormEvent) {
     event.preventDefault();
     setError("");
     setDone("");
-    let sent = 0;
-    try {
-      // one request per photo, so one bad file does not lose the rest
-      for (const file of files) {
-        setProgress(`${sent + 1} / ${files.length}`);
+    const { sent, left, problem } = await sendPicked(
+      picker,
+      files,
+      async (file) => {
         const body = new FormData();
         body.set("photo", await shrinkPhoto(file));
-        body.set("place", place);
-        body.set("artist", artist);
+        body.set("place", chosenPlace);
+        body.set("artist", chosenArtist);
         await api("/piercings", form("POST", body));
-        sent += 1;
-      }
-      setDone(sent === 1 ? "პირსინგი დაემატა." : `დაემატა ${sent} პირსინგი.`);
-      setFiles([]);
-      if (picker.current) picker.current.value = "";
-    } catch (err) {
-      const text = explain(err);
-      setError(sent > 0 ? `${sent} ფოტო აიტვირთა, შემდეგ კი: ${text}` : text);
-    }
+      },
+      explain,
+      setProgress
+    );
     setProgress("");
+    setFiles(left);
+    if (sent > 0) setDone(sent === 1 ? "პირსინგი დაემატა." : `დაემატა ${sent} პირსინგი.`);
+    setError(problem);
     await reload();
   }
 
   const shown = piercings.filter(
-    (piercing) => show === "all" || (show === "none" ? !piercing.artist : piercing.artist?.id === show)
+    (piercing) => filter === "all" || (filter === "none" ? !piercing.artist : piercing.artist?.id === filter)
   );
-  // the artist filter offers only artists who have piercings
-  const piercers = artists.filter((a) => piercings.some((piercing) => piercing.artist?.id === a.id));
 
   return (
     <div className="flex flex-col gap-5">
@@ -497,48 +520,67 @@ export function PiercingPanel({ zones, piercings, artists, reload, explain }: Pa
           </Hint>
         ) : (
           <form onSubmit={upload} className="mt-4 flex flex-col gap-4">
-            <label>
-              <span className="field-label mb-2">ფოტო *</span>
-              <input
-                ref={picker}
-                type="file"
-                accept={PHOTO_TYPES}
-                multiple
-                required
-                onChange={(e) => setFiles([...(e.target.files ?? [])])}
-                className="field px-3.5 py-2.5 file:mr-3.5 file:rounded-full file:border-0 file:bg-raised file:px-4 file:py-1.5 file:text-cream"
-              />
-              <Hint className="mt-2">
+            {/* the hints stand beside their labels, not in them: they are not part of the fields' names */}
+            <div>
+              <label className="block">
+                <span className="field-label mb-2">ფოტო *</span>
+                <input
+                  ref={picker}
+                  type="file"
+                  accept={PHOTO_TYPES}
+                  multiple
+                  required
+                  // not changed under an upload: when it ends, the picker is given what did not go up
+                  disabled={Boolean(progress)}
+                  aria-describedby={photoHint}
+                  onChange={(e) => setFiles([...(e.target.files ?? [])])}
+                  className="field px-3.5 py-2.5 file:mr-3.5 file:rounded-full file:border-0 file:bg-raised file:px-4 file:py-1.5 file:text-cream"
+                />
+              </label>
+              <Hint id={photoHint} className="mt-2">
                 JPEG, PNG, WebP ან AVIF. რამდენიმე ფოტოს ერთად არჩევაც შეიძლება —
                 ყველას ქვემოთ არჩეული ადგილი და არტისტი მიენიჭება.
               </Hint>
-            </label>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label>
                 <span className="field-label mb-2">ადგილი *</span>
-                <Select required value={place} onChange={(e) => setPlace(e.target.value)}>
+                <Select required value={chosenPlace} onChange={(e) => setPlace(e.target.value)}>
                   <option value="" disabled>
                     აირჩიე ადგილი
                   </option>
                   <PlaceOptions zones={zones} />
                 </Select>
               </label>
-              <label>
-                <span className="field-label mb-2">არტისტი</span>
-                <Select value={artist} onChange={(e) => setArtist(e.target.value)}>
-                  <option value="">— არტისტის გარეშე —</option>
-                  {artists.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.nickname.ka}
-                    </option>
-                  ))}
-                </Select>
-                <Hint className="mt-2">ახალ არტისტს ამატებ „არტისტები“ ჩანართში.</Hint>
-              </label>
+              <div>
+                <label className="block">
+                  <span className="field-label mb-2">არტისტი</span>
+                  <Select
+                    value={chosenArtist}
+                    aria-describedby={artistHint}
+                    onChange={(e) => setArtist(e.target.value)}
+                  >
+                    <option value="">— არტისტის გარეშე —</option>
+                    {artists.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.nickname.ka}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <Hint id={artistHint} className="mt-2">
+                  ახალ არტისტს ამატებ „არტისტები“ ჩანართში.
+                </Hint>
+              </div>
             </div>
 
-            {error && <Notice kind="error">{error}</Notice>}
+            {/* one line per photo that did not go up */}
+            {error && (
+              <Notice kind="error">
+                <span className="whitespace-pre-line">{error}</span>
+              </Notice>
+            )}
             {done && <Notice kind="ok">{done}</Notice>}
 
             <button
@@ -558,7 +600,7 @@ export function PiercingPanel({ zones, piercings, artists, reload, explain }: Pa
           {piercings.length > 0 && (
             <Select
               aria-label="რომელი ფოტოები ჩანს"
-              value={show}
+              value={filter}
               onChange={(e) => setShow(e.target.value)}
               className="w-full sm:w-[240px]"
             >

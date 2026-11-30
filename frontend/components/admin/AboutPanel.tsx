@@ -201,6 +201,14 @@ export function AboutPanel({ about, reload, explain }: PanelProps) {
   /** moving or deleting a section: one at a time */
   const [busy, setBusy] = useState(false);
   const [listError, setListError] = useState("");
+  /**
+   * Whether a section's form is open. There is one at a time, and opening
+   * another would drop what was typed and picked in it, so the other
+   * sections' edit buttons wait until it is saved or cancelled. Asked of the
+   * list, not of `editing` alone: if that section is deleted elsewhere, the
+   * buttons come back.
+   */
+  const editorOpen = about.some((section) => section.id === editing);
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -290,7 +298,8 @@ export function AboutPanel({ about, reload, explain }: PanelProps) {
                   {editing === section.id ? (
                     <SectionEditor
                       section={section}
-                      onClose={() => setEditing(null)}
+                      // closes this form only, never one opened since
+                      onClose={() => setEditing((now) => (now === section.id ? null : now))}
                       reload={reload}
                       explain={explain}
                     />
@@ -348,7 +357,7 @@ export function AboutPanel({ about, reload, explain }: PanelProps) {
                         </button>
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={busy || editorOpen}
                           onClick={() => setEditing(section.id)}
                           className="btn btn-outline btn-sm disabled:opacity-40"
                         >

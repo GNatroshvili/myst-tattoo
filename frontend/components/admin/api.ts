@@ -25,7 +25,14 @@ export async function api<T = void>(path: string, init?: RequestInit): Promise<T
   }
   if (res.status === 204) return undefined as T;
 
-  const data = await res.json().catch(() => null);
+  let data = null;
+  let readable = true;
+  try {
+    data = await res.json();
+  } catch {
+    // not JSON: cut off on the way here, or not the backend's answer at all
+    readable = false;
+  }
   if (!res.ok) {
     // the host itself turned the request away for its size, before the backend saw it
     if (res.status === 413) throw new ApiError(413, "Request too large", "photo_too_large");
@@ -33,6 +40,10 @@ export async function api<T = void>(path: string, init?: RequestInit): Promise<T
     if (!data) throw new ApiError(res.status, res.statusText, "offline");
     throw new ApiError(res.status, data.message ?? res.statusText, data.code, data.details);
   }
+  // Every success the backend sends is JSON (or the empty 204 above). One that
+  // is not did not come from it whole, and passing it on as "nothing" would
+  // put empty data on screen: it is a failure to reach the backend.
+  if (!readable) throw new ApiError(res.status, "The answer was not JSON", "offline");
   return data as T;
 }
 
@@ -60,8 +71,9 @@ export function errorText(err: unknown): string {
       return "ძალიან ბევრი მცდელობა. სცადე რამდენიმე წუთში.";
     case "login_not_configured":
       return "შესვლა არ არის გამართული: backend/.env ფაილში შეავსე ADMIN_PASSWORD და SESSION_SECRET.";
+    // stays in its form after signing in again (the panel keeps the form), so it says what to do then
     case "signed_out":
-      return "სესია ამოიწურა. შედი თავიდან.";
+      return "სესია ამოიწურა და ეს მოქმედება არ შესრულდა. შედი თავიდან და გაიმეორე.";
     case "style_in_use":
       return `ამ სტილს ${err.details?.tattoos ?? "რამდენიმე"} ტატუ იყენებს. ჯერ მათ შეუცვალე სტილი.`;
     case "zone_in_use":

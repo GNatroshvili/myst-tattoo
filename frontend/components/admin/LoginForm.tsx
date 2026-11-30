@@ -8,10 +8,15 @@ type Props = {
   /** something to say above the form, e.g. why the panel could not load */
   notice?: string;
   onSignedIn: () => void;
+  /**
+   * Given where the form stands over an open panel (its session ran out): a
+   * way back to the panel without signing in, to look at or copy what is in it.
+   */
+  onBack?: () => void;
 };
 
 /** The panel's front door: one password (ADMIN_PASSWORD in backend/.env). */
-export function LoginForm({ notice, onSignedIn }: Props) {
+export function LoginForm({ notice, onSignedIn, onBack }: Props) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -62,6 +67,11 @@ export function LoginForm({ notice, onSignedIn }: Props) {
         <button type="submit" disabled={busy} className="btn btn-gold mt-4 h-12 w-full disabled:opacity-60">
           {busy ? "მოწმდება…" : "შესვლა"}
         </button>
+        {onBack && (
+          <button type="button" onClick={onBack} className="btn btn-outline mt-1 h-12 w-full">
+            შესვლის გარეშე დაბრუნება
+          </button>
+        )}
       </form>
     </main>
   );
