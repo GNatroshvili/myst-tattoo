@@ -1,9 +1,9 @@
-import { Artist } from "../models/Artist.js";
+import { Artist, artistSlugTaken } from "../models/Artist.js";
 import { Piercing } from "../models/Piercing.js";
 import { Style } from "../models/Style.js";
 import { Tattoo } from "../models/Tattoo.js";
 import { badRequest, isId, list, notFound, text } from "../utils/http.js";
-import { removeImage, saveImage } from "../utils/images.js";
+import { discardImage, saveImage } from "../utils/images.js";
 import * as serialize from "../utils/serialize.js";
 import { uniqueSlug } from "../utils/slug.js";
 import { populatedPiercings } from "./piercings.js";
@@ -80,9 +80,15 @@ async function countByArtist(Model) {
   return new Map(counts.map((c) => [String(c._id), c.n]));
 }
 
-/** By id (the admin panel) or by slug (the public profile page). */
+/**
+ * By id (the admin panel) or by slug (the public profile page). A slug the
+ * profile had before a rename still finds its artist; the answer carries the
+ * slug of today, which tells the site to send the visitor on to it.
+ */
 async function findArtist(key) {
-  const artist = await Artist.findOne(isId(key) ? { _id: key } : { slug: key });
+  const artist = isId(key)
+    ? await Artist.findOne({ _id: key })
+    : (await Artist.findOne({ slug: key })) ?? (await Artist.findOne({ previousSlugs: key }));
   if (!artist) throw notFound("Artist not found");
   return artist;
 }
@@ -152,10 +158,10 @@ export async function createArtist(req, res) {
   let artist;
   try {
     // the address comes from the English nickname (Georgian letters are written in Latin ones)
-    const slug = await uniqueSlug(nickname.en, (s) => Artist.exists({ slug: s }));
+    const slug = await uniqueSlug(nickname.en, (s) => artistSlugTaken(s));
     artist = await Artist.create({ ...fields, slug, photo });
   } catch (err) {
-    await removeImage(photo);
+    await discardImage(photo);
     throw err;
   }
   if (tattoos) await attachWorks(Tattoo, artist._id, tattoos);
@@ -175,9 +181,16 @@ export async function updateArtist(req, res) {
     const nickname = readNickname(body.nicknameEn, "English");
     if (nickname !== artist.nickname.en) {
       artist.nickname.en = nickname;
-      artist.slug = await uniqueSlug(nickname, (s) =>
-        Artist.exists({ slug: s, _id: { $ne: artist._id } })
-      );
+      const slug = await uniqueSlug(nickname, (s) => artistSlugTaken(s, artist._id));
+      if (slug !== artist.slug) {
+        // The profile moves to a new address and the one it leaves keeps
+        // leading to it. Coming back to an address it had before makes that
+        // one the current address again, not an earlier one.
+        const earlier = new Set([...artist.previousSlugs, artist.slug]);
+        earlier.delete(slug);
+        artist.previousSlugs = [...earlier];
+        artist.slug = slug;
+      }
     }
   }
   const styles = await readStyles(body.styles);
@@ -197,10 +210,10 @@ export async function updateArtist(req, res) {
   try {
     await artist.save();
   } catch (err) {
-    await removeImage(newPhoto);
+    await discardImage(newPhoto);
     throw err;
   }
-  if (newPhoto || body.removePhoto === "true") await removeImage(oldPhoto);
+  if (newPhoto || body.removePhoto === "true") await discardImage(oldPhoto);
   if (tattoos) await attachWorks(Tattoo, artist._id, tattoos);
   if (piercings) await attachWorks(Piercing, artist._id, piercings);
 
@@ -214,6 +227,6 @@ export async function deleteArtist(req, res) {
   await Tattoo.updateMany({ artist: artist._id }, { artist: null });
   await Piercing.updateMany({ artist: artist._id }, { artist: null });
   await artist.deleteOne();
-  await removeImage(artist.photo);
+  await discardImage(artist.photo);
   res.status(204).end();
 }

@@ -14,6 +14,12 @@ const artistSchema = new mongoose.Schema(
     },
     /** last part of the profile's address on both sites: /artists/<slug> */
     slug: { type: String, required: true, unique: true },
+    /**
+     * The addresses the profile had before: a change of the English nickname
+     * gives it a new one. They keep leading to this artist, so links made
+     * earlier do not break, and no other artist is given one of them.
+     */
+    previousSlugs: { type: [String], default: [], index: true },
     /** the styles this artist works in */
     styles: [{ type: mongoose.Schema.Types.ObjectId, ref: "Style" }],
     bio: {
@@ -27,3 +33,11 @@ const artistSchema = new mongoose.Schema(
 );
 
 export const Artist = mongoose.model("Artist", artistSchema);
+
+/**
+ * Whether a profile address is taken: an artist has it today, or had it before
+ * a rename. `except` is the artist being renamed, who may take any of their
+ * own addresses again, the present one and the earlier ones.
+ */
+export const artistSlugTaken = (slug, except) =>
+  Artist.exists({ $or: [{ slug }, { previousSlugs: slug }], ...(except && { _id: { $ne: except } }) });

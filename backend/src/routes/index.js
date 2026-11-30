@@ -21,6 +21,7 @@ import { photoUpload } from "../middleware/upload.js";
  */
 const api = Router();
 
+// every sign-in try is counted first (limitLogins), and only then is its password looked at
 api.post("/auth/login", limitLogins, auth.login);
 api.post("/auth/logout", auth.logout);
 api.get("/auth/me", auth.me);

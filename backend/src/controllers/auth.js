@@ -4,11 +4,11 @@ import {
   isAdmin,
   loginConfigured,
   passwordMatches,
-  recordFailedLogin,
   startSession,
 } from "../middleware/auth.js";
 import { HttpError } from "../utils/http.js";
 
+/** The try itself was counted on the way in (limitLogins, see the routes). */
 export async function login(req, res) {
   if (!loginConfigured()) {
     throw new HttpError(
@@ -18,16 +18,16 @@ export async function login(req, res) {
     );
   }
   if (!passwordMatches(req.body?.password)) {
-    await recordFailedLogin(req);
     throw new HttpError(401, "Wrong password", "wrong_password");
   }
   await clearFailedLogins(req);
-  startSession(res);
+  startSession(req, res);
   res.json({ admin: true });
 }
 
-export function logout(_req, res) {
-  endSession(res);
+/** Signs this browser out. A copy of the cookie kept elsewhere is not affected (see middleware/auth.js). */
+export function logout(req, res) {
+  endSession(req, res);
   res.json({ admin: false });
 }
 

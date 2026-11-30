@@ -1,6 +1,6 @@
 import { BODY_MAX, Course, PHOTOS_MAX, TITLE_MAX } from "../models/Course.js";
 import { HttpError, badRequest, bilingual, notFound } from "../utils/http.js";
-import { removeImage, saveImage } from "../utils/images.js";
+import { discardImage, saveImage } from "../utils/images.js";
 import * as serialize from "../utils/serialize.js";
 
 /** A photo's two files, read before the record lets go of it. */
@@ -46,7 +46,7 @@ export async function saveCourse(req, res) {
   const created = course.isNew;
   await course.save();
   // only now that the record no longer points at them
-  await Promise.all(dropped.map(removeImage));
+  await Promise.all(dropped.map(discardImage));
   res.status(created ? 201 : 200).json(serialize.course(course));
 }
 
@@ -64,7 +64,7 @@ export async function addPhoto(req, res) {
   try {
     await course.save();
   } catch (err) {
-    await removeImage(image);
+    await discardImage(image);
     throw err;
   }
   res.status(201).json(serialize.course(course));
@@ -75,6 +75,6 @@ export async function deleteCourse(_req, res) {
   const course = await Course.findOne();
   if (!course) throw notFound("No course has been posted");
   await course.deleteOne();
-  await Promise.all(course.photos.map((photo) => removeImage(filesOf(photo))));
+  await Promise.all(course.photos.map((photo) => discardImage(filesOf(photo))));
   res.status(204).end();
 }

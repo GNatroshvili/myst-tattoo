@@ -1,7 +1,7 @@
 import { Piercing } from "../models/Piercing.js";
 import { PiercingPlace } from "../models/PiercingPlace.js";
 import { badRequest, isId, notFound } from "../utils/http.js";
-import { removeImage, saveImage } from "../utils/images.js";
+import { discardImage, saveImage } from "../utils/images.js";
 import { readArtist } from "../utils/refs.js";
 import * as serialize from "../utils/serialize.js";
 
@@ -43,7 +43,7 @@ export async function createPiercing(req, res) {
   try {
     piercing = await Piercing.create({ image, place, artist });
   } catch (err) {
-    await removeImage(image);
+    await discardImage(image);
     throw err;
   }
   res.status(201).json(serialize.piercing(await populatedPiercings(Piercing.findById(piercing._id))));
@@ -62,10 +62,10 @@ export async function updatePiercing(req, res) {
   try {
     await piercing.save();
   } catch (err) {
-    await removeImage(newImage);
+    await discardImage(newImage);
     throw err;
   }
-  if (newImage) await removeImage(oldImage);
+  if (newImage) await discardImage(oldImage);
 
   res.json(serialize.piercing(await populatedPiercings(Piercing.findById(piercing._id))));
 }
@@ -73,6 +73,6 @@ export async function updatePiercing(req, res) {
 export async function deletePiercing(req, res) {
   const piercing = await findPiercing(req.params.id);
   await piercing.deleteOne();
-  await removeImage(piercing.image);
+  await discardImage(piercing.image);
   res.status(204).end();
 }

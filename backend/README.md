@@ -33,10 +33,11 @@ the admin panel like any others; running the script again adds nothing twice.
 | Variable | What it is |
 | --- | --- |
 | `PORT` | Port to listen on (5000) |
+| `NODE_ENV` | `development` on your own machine, `production` on a real server: the sign-in cookie is then sent over HTTPS only |
 | `MONGODB_URI` | MongoDB connection string |
 | `CLIENT_ORIGIN` | Site origin(s) allowed by CORS, comma-separated |
-| `ADMIN_PASSWORD` | The one password that opens `/admin`. Sign-in is off while it is empty |
-| `SESSION_SECRET` | Long random string that signs the admin session cookie |
+| `ADMIN_PASSWORD` | The one password that opens `/admin`. Sign-in is off while it is empty. Changing it signs every browser out |
+| `SESSION_SECRET` | Long random string that signs the admin session cookie, together with the password. Changing it signs every browser out |
 | `UPLOAD_DIR` | Folder for uploaded photos (`uploads`) |
 | `BLOB_READ_WRITE_TOKEN` | A Vercel Blob store's token. When set, photos go to Blob instead of the folder |
 
@@ -46,6 +47,13 @@ the admin panel like any others; running the script again adds nothing twice.
   `/uploads/*` to it, so the admin cookie belongs to the site's own address.
 - Signing in (`POST /api/auth/login`) sets an http-only cookie that lasts a
   week. Eight wrong passwords from one address lock sign-in for 15 minutes.
+- Signing out removes the cookie from that browser only: nothing about a
+  session is kept on the server. The cookie is signed with `SESSION_SECRET`
+  and `ADMIN_PASSWORD` together, so changing either one (and restarting the
+  server) signs every browser out at once. That is how to end a session on a
+  device you no longer have. Change `SESSION_SECRET` for that if the password
+  might ever be set back: an old password brings its unexpired cookies back
+  with it.
 - Reading is public. Every route that changes data needs the admin cookie.
 - A photo is stored as two WebP files: the photo (at most 1600px) and a small
   copy for galleries (at most 640px). They go to `UPLOAD_DIR` and are served
@@ -78,7 +86,11 @@ artist, a tattoo, a piercing zone or a piercing photo is added once.
 Records saved by earlier versions are brought up to date when the server
 starts (`src/utils/upgrade.js`). One of those versions kept a separate record
 per language; such records lose their language, and two artists that shared a
-profile address are joined into one.
+profile address are joined into one. The work is done once per version of the
+data: the server notes the version in the database (the `schema` document of
+the `meta` collection) and later starts only read that note. After restoring a
+backup into the database by hand, delete that document so the next start
+checks the restored records (`npm run db:copy` does that itself).
 
 ## Piercing
 
@@ -107,9 +119,9 @@ The piercing page has a price list and a gallery:
 | PATCH | `/api/styles/:id` | yes | Rename |
 | DELETE | `/api/styles/:id` | yes | Refused (409) while tattoos use the style |
 | GET | `/api/artists` | | All artists, each with `tattooCount` and `piercingCount` |
-| GET | `/api/artists/:key` | | One artist by id or slug, with their `tattoos` and `piercings` |
+| GET | `/api/artists/:key` | | One artist by id or slug, with their `tattoos` and `piercings`. A slug the artist had before a rename still finds them; `slug` in the answer is the current one |
 | POST | `/api/artists` | yes | Form: `nicknameKa`, `nicknameEn`, `bioKa`, `bioEn`, `styles`, `instagramUrl`, `photo`, `tattoos`, `piercings` |
-| PATCH | `/api/artists/:key` | yes | Same fields, only those sent change; `removePhoto=true` drops the photo |
+| PATCH | `/api/artists/:key` | yes | Same fields, only those sent change; `removePhoto=true` drops the photo. A new `nicknameEn` gives the profile a new slug, and the old one keeps leading to it |
 | DELETE | `/api/artists/:key` | yes | Their tattoos and piercings stay, attached to nobody |
 | GET | `/api/tattoos` | | All tattoos, newest first; `?featured=1` only those picked for the home page; `?limit=4` |
 | POST | `/api/tattoos` | yes | Form: `photo`, `style`, `artist` (optional), `featured` (optional, `true`/`false`) |
@@ -160,7 +172,8 @@ The piercing page has a price list and a gallery:
 
 `styles`, `tattoos` and `piercings` are lists of ids, sent as a JSON array in one
 form field. `tattoos` and `piercings` set exactly which works belong to the artist. Errors come back as
-`{ message, code }`.
+`{ message, code }`. A save that meets another save of the same thing at the same
+moment is answered 409 with the code `conflict`; it goes through when made again.
 
 ## Structure
 

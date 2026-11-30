@@ -19,7 +19,7 @@ export const env = {
 
   /** The one password that opens the admin panel. Empty = nobody can log in. */
   adminPassword: process.env.ADMIN_PASSWORD || "",
-  /** Signs the admin session cookie. Empty = nobody can log in. */
+  /** Signs the admin session cookie, together with the password. Empty = nobody can log in. */
   sessionSecret: process.env.SESSION_SECRET || "",
 
   /** Where uploaded photos are kept on disk. */
