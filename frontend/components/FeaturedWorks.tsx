@@ -41,6 +41,7 @@ async function Featured({ lang, dict }: Props) {
       order={i}
       photo={tattoo.image}
       aria={`${t.openGallery}: ${tattooAlt(tattoo, dict.tattoos, lang)}`}
+      alt={tattooAlt(tattoo, dict.tattoos, lang)}
       title={tattoo.style ? localized(tattoo.style.name, lang) : ""}
       note={tattoo.artist ? localized(tattoo.artist.nickname, lang) : undefined}
       href={gallery}

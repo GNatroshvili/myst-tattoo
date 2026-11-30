@@ -2,9 +2,11 @@ import { Suspense, useId, type ReactNode } from "react";
 import { getFaqs } from "@/lib/api";
 import { displayCase, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
+import { faqData } from "@/lib/seo";
 import { localized } from "@/lib/types";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { FaqList } from "./FaqList";
+import { JsonLd } from "./JsonLd";
 import { Reveal } from "./motion/Reveal";
 import { StarRule } from "./StarRule";
 import { ArrowUpRightIcon } from "./ui/Icons";
@@ -19,16 +21,17 @@ type Props = { lang: Locale; dict: Dictionary };
 async function Questions({ lang, dict }: Props) {
   const faqs = await getFaqs();
   if (faqs.length === 0) return null;
+  const items = faqs.map((faq) => ({
+    id: faq.id,
+    question: localized(faq.question, lang),
+    answer: localized(faq.answer, lang),
+  }));
 
   return (
     <Section lang={lang} dict={dict}>
-      <FaqList
-        items={faqs.map((faq) => ({
-          id: faq.id,
-          question: localized(faq.question, lang),
-          answer: localized(faq.answer, lang),
-        }))}
-      />
+      <FaqList items={items} />
+      {/* the same questions and answers, as search engines read them */}
+      <JsonLd data={[faqData(items)]} />
     </Section>
   );
 }

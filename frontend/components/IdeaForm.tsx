@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { addDays, dayOption, type CalendarNames, type DayOption } from "@/lib/dates";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { buildWhatsAppMessage, whatsappUrl } from "@/lib/whatsapp";
@@ -28,14 +29,29 @@ const MAX_DAYS = 3;
 const formShell =
   "flex min-w-0 flex-col gap-2 rounded-[18px] border border-cream/16 bg-surface px-5 pb-[30px] pt-[26px] sm:px-7";
 
-export function IdeaForm({ days, names, t, artist = null, service: opensOn = t.services[0] }: Props) {
+export function IdeaForm({ days, names, t, artist = null, service: asked }: Props) {
   // unique per instance: a hidden copy of the page can share the document
   const id = useId();
   /** the visitor may drop the artist they came with, and book with whoever is free */
   const [withArtist, setWithArtist] = useState(true);
   const bookedArtist = withArtist ? artist : null;
   const [name, setName] = useState("");
-  const [service, setService] = useState<string>(opensOn);
+  const [service, setService] = useState<string>(asked ?? t.services[0]);
+
+  // Next.js keeps a page as it was left, so what a visitor typed is still
+  // here when they come back. What the "Book" button they pressed asked for is
+  // not theirs to keep, though: each arrival through a button starts again
+  // from that button's artist and service, even where the artist was dropped
+  // the time before. (Coming back with the browser's own Back is not an
+  // arrival: `bfcacheId` stays the same, and so does the form.)
+  const { bfcacheId } = useRouter();
+  const arrival = `${bfcacheId}|${artist ?? ""}|${asked ?? ""}`;
+  const [seen, setSeen] = useState(arrival);
+  if (seen !== arrival) {
+    setSeen(arrival);
+    setWithArtist(true);
+    if (asked) setService(asked);
+  }
   const [idea, setIdea] = useState("");
   /** the picked days, earliest first: the row's own, or later ones picked in the calendar */
   const [picked, setPicked] = useState<DayOption[]>([]);
@@ -208,8 +224,10 @@ export function IdeaForm({ days, names, t, artist = null, service: opensOn = t.s
       <div id={`${id}-time-label`} className="field-label mt-2.5">
         {t.time}
       </div>
+      {/* Buttons that are on or off, not radio buttons: pressing the one that
+          is on turns it off again, which a radio button never does. */}
       <div
-        role="radiogroup"
+        role="group"
         aria-labelledby={`${id}-time-label`}
         className="grid grid-cols-3 gap-[9px]"
       >
@@ -219,8 +237,7 @@ export function IdeaForm({ days, names, t, artist = null, service: opensOn = t.s
             <button
               key={slot}
               type="button"
-              role="radio"
-              aria-checked={active}
+              aria-pressed={active}
               onClick={() => setTime(active ? null : slot)}
               className="choice h-[46px] min-w-0 px-1.5 text-[15px]"
             >

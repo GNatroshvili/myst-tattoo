@@ -46,6 +46,8 @@ export function TattooGallery({ lang, t, tattoos }: Props) {
   // only artists and styles that have work here, so no filter starts out empty
   const artists = distinct<ArtistBrief>(tattoos, (tattoo) => tattoo.artist);
   const styles = distinct<Style>(tattoos, (tattoo) => tattoo.style);
+  // the gallery's first four tattoos, which enter as the page appears (WorkTile's `top`)
+  const top = new Set(tattoos.slice(0, 4).map((tattoo) => tattoo.id));
   const shown = tattoos.filter(
     (tattoo) =>
       (artist === "all" || tattoo.artist?.id === artist) && (style === "all" || tattoo.style?.id === style)
@@ -109,8 +111,10 @@ export function TattooGallery({ lang, t, tattoos }: Props) {
           <WorkTile
             key={tattoo.id}
             order={position}
+            top={top.has(tattoo.id)}
             photo={tattoo.image}
             aria={`${t.modal.open}: ${tattooAlt(tattoo, t, lang)}`}
+            alt={tattooAlt(tattoo, t, lang)}
             title={tattoo.style ? localized(tattoo.style.name, lang) : ""}
             note={tattoo.artist ? localized(tattoo.artist.nickname, lang) : undefined}
             onOpen={() => setOpen(position)}

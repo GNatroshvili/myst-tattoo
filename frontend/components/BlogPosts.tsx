@@ -81,6 +81,8 @@ export function BlogPosts({ lang, t, posts, topics }: Props) {
       {latest && (
         <Reveal
           as="article"
+          // the newest article is at the top of the page: it enters as the page appears
+          atOnce
           className={`flex flex-wrap items-stretch overflow-hidden rounded-[18px] border border-cream/16 bg-surface ${
             topics.length > 1 ? "mt-9" : "mt-[52px]"
           }`}
@@ -90,7 +92,15 @@ export function BlogPosts({ lang, t, posts, topics }: Props) {
             aria-label={`${t.openArticle}: ${latest.title}`}
             className="relative block min-h-[240px] min-w-0 flex-[1.2_1_380px] bg-[linear-gradient(160deg,#24131b_0%,#150e11_55%,#0e0b0c_100%)] sm:min-h-[340px]"
           >
-            <Image src={latest.image.full} alt="" fill unoptimized className="object-cover" draggable={false} />
+            <Image
+              src={latest.image.full}
+              alt={latest.title}
+              fill
+              unoptimized
+              loading="eager"
+              className="object-cover"
+              draggable={false}
+            />
           </Link>
 
           <div className="flex min-w-0 flex-[1_1_360px] flex-col px-6 pb-[34px] pt-8 sm:px-10 sm:pt-10">
@@ -133,8 +143,10 @@ export function BlogPosts({ lang, t, posts, topics }: Props) {
               <PhotoFrame
                 ratio="4 / 3"
                 aria={`${t.openArticle}: ${post.title}`}
+                alt={post.title}
                 photo={post.image}
-                size="full"
+                // a card is 300 to 390px wide: the small copy on an ordinary screen, the photo on a sharp one
+                size="auto"
                 label=""
                 icon={<ImageIcon className="h-10 w-10 text-rose" />}
                 href={address(post.slug)}

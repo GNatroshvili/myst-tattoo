@@ -41,7 +41,7 @@ export function TattooModal({ lang, t, tattoo, ...rest }: Props) {
       photo={tattoo.image}
       alt={tattooAlt(tattoo, t, lang)}
       label={t.styleLabel}
-      heading={tattoo.style ? localized(tattoo.style.name, lang) : ""}
+      heading={tattoo.style ? localized(tattoo.style.name, lang) : t.photoAltPlain}
       artist={tattoo.artist}
       {...rest}
     />

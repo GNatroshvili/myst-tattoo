@@ -143,6 +143,9 @@ export function StudioMap({ apiKey, mapId, center, lang, href, address, label, o
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<GoogleMap | null>(null);
+  const markerRef = useRef<OverlayView | null>(null);
+  /** what the map on the canvas was drawn with; null while there is none */
+  const drawnWith = useRef<string | null>(null);
   const [state, setState] = useState<"waiting" | "ready" | "failed">("waiting");
   const { lat, lng } = center;
 
@@ -151,8 +154,21 @@ export function StudioMap({ apiKey, mapId, center, lang, href, address, label, o
     const canvas = canvasRef.current;
     if (!apiKey || !frame || !canvas) return;
 
+    // Next.js keeps a page while another is shown, and runs this again when
+    // the visitor comes back to it. The map drawn before is still on the
+    // canvas then and stays: drawing it again would be another map load, paid
+    // for, for the same picture. Only other settings make it start over.
+    const settings = JSON.stringify([apiKey, mapId, lat, lng, lang, href, openLabel]);
+    if (drawnWith.current === settings) return;
+    if (drawnWith.current !== null) {
+      markerRef.current?.setMap(null);
+      markerRef.current = null;
+      mapRef.current = null;
+      drawnWith.current = null;
+      canvas.replaceChildren();
+    }
+
     let gone = false;
-    let marker: OverlayView | undefined;
     const w = window as MapsWindow;
     const fail = () => !gone && setState("failed");
 
@@ -194,9 +210,11 @@ export function StudioMap({ apiKey, mapId, center, lang, href, address, label, o
           el.remove();
         }
       }
-      marker = new Pin();
+      const marker = new Pin();
       marker.setMap(map);
+      markerRef.current = marker;
       mapRef.current = map;
+      drawnWith.current = settings;
       setState("ready");
     }
 
@@ -211,13 +229,12 @@ export function StudioMap({ apiKey, mapId, center, lang, href, address, label, o
     );
     watcher.observe(frame);
 
+    // A map that has been drawn is left where it is: a page that is only
+    // hidden comes back with it, and one that is gone takes it along.
     return () => {
       gone = true;
       watcher.disconnect();
-      marker?.setMap(null);
-      mapRef.current = null;
       if (w.gm_authFailure === fail) w.gm_authFailure = undefined;
-      canvas.replaceChildren();
     };
   }, [apiKey, mapId, lat, lng, lang, href, openLabel]);
 

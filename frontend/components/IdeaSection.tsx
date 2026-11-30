@@ -1,6 +1,6 @@
 import { Suspense, useId } from "react";
 import { connection } from "next/server";
-import { getArtist } from "@/lib/api";
+import { getArtist, orNothing } from "@/lib/api";
 import { getCalendarNames, getUpcomingDays } from "@/lib/dates";
 import { bookServices, displayCase, localeTags, type BookPreset, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
@@ -20,9 +20,10 @@ const DAYS_AHEAD = 30;
 async function IdeaFormWithDays({ lang, t, preset }: { lang: Locale; t: FormCopy; preset?: Promise<BookPreset> }) {
   await connection();
   // The address names the artist by their profile's slug; the name shown and
-  // sent is the backend's own. An unknown slug books with no artist chosen.
+  // sent is the backend's own. An unknown slug books with no artist chosen,
+  // and so does a backend that cannot be read: the form still works without.
   const { artist: slug, service } = (await preset) ?? {};
-  const booked = slug ? await getArtist(slug) : null;
+  const booked = slug ? await orNothing(getArtist(slug)) : null;
   const intl = localeTags[lang].intl;
   const days = getUpcomingDays(DAYS_AHEAD, site.timeZone, {
     intl,
@@ -62,25 +63,32 @@ export function IdeaSection({ lang, dict, page = false, preset }: Props) {
   const Title = page ? "h1" : "h2";
   const Sub = page ? "h2" : "h3";
 
+  const heading = (
+    <>
+      <SectionDivider />
+
+      <Title
+        id={titleId}
+        className="display mt-[22px] text-balance text-center text-[length:calc(clamp(36px,4vw,52px)*var(--display-scale))] leading-[1.04] tracking-[0.5px] text-cream"
+      >
+        {displayCase(t.title, lang)}
+      </Title>
+      <p className="mx-auto mt-4 max-w-[480px] text-center text-[17px] font-light leading-[25px] text-body">
+        {t.lead}
+      </p>
+    </>
+  );
+
   return (
     <section
       id="idea"
       aria-labelledby={titleId}
       className={page ? "pt-8 sm:pt-10" : "scroll-mt-4 pt-16 lg:pt-[76px]"}
     >
-      <Reveal>
-        <SectionDivider />
-
-        <Title
-          id={titleId}
-          className="display mt-[22px] text-balance text-center text-[length:calc(clamp(36px,4vw,52px)*var(--display-scale))] leading-[1.04] tracking-[0.5px] text-cream"
-        >
-          {displayCase(t.title, lang)}
-        </Title>
-        <p className="mx-auto mt-4 max-w-[480px] text-center text-[17px] font-light leading-[25px] text-body">
-          {t.lead}
-        </p>
-      </Reveal>
+      {/* On the booking page this is the first thing on the screen: it rises
+          into place with plain CSS, as every page's title does, and waits for
+          no script. Further down the home page it reveals when scrolled to. */}
+      {page ? <div className="enter">{heading}</div> : <Reveal>{heading}</Reveal>}
 
       {/* explicit minmax(0,…) tracks so the day picker scrolls instead of widening the form */}
       <div className="mx-auto mt-[34px] grid max-w-[960px] grid-cols-[minmax(0,1fr)] items-start gap-[26px] md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">

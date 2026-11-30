@@ -30,10 +30,26 @@ function shiftMonth(iso: string, months: number) {
   const date = new Date(isoToTime(iso));
   return timeToIso(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1));
 }
+/** how many days the month of `iso` has */
+function monthLength(iso: string) {
+  const date = new Date(isoToTime(iso));
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+}
+/**
+ * The same day of the month `months` away, or that month's last day when it is
+ * shorter: a month on from 31 January is 28 February, not a day in March.
+ */
+function sameDayOf(iso: string, months: number) {
+  const first = shiftMonth(iso, months);
+  return addDays(first, Math.min(Number(iso.slice(8)), monthLength(first)) - 1);
+}
 const clamp = (iso: string, min: string, max: string) => (iso < min ? min : iso > max ? max : iso);
 
+// An arrow that has no further month to show is dimmed, not switched off: a
+// switched-off button drops the keyboard's focus the moment it is reached. It
+// is dimmed by its colours, not by its opacity, which would dim the focus ring too.
 const navButton =
-  "flex h-10 w-10 items-center justify-center rounded-full border border-cream/22 text-cream transition-colors hover:border-gold hover:text-gold disabled:pointer-events-none disabled:opacity-30";
+  "flex h-10 w-10 items-center justify-center rounded-full border border-cream/22 text-cream transition-colors hover:border-gold hover:text-gold aria-disabled:cursor-default aria-disabled:border-cream/[0.07] aria-disabled:text-cream/30 aria-disabled:hover:border-cream/[0.07] aria-disabled:hover:text-cream/30";
 
 /**
  * A button that opens a month calendar, for a date further ahead than the row
@@ -46,7 +62,12 @@ const navButton =
  * The mouse or a tap picks a day and the arrows above change the month. On
  * the keyboard the arrow keys move by a day or a week, Page Up and Page Down
  * by a month, Home and End to the ends of the week, Enter picks and Escape
- * closes.
+ * closes. Tab walks through the panel and, past its last or first button,
+ * closes it on the way out, so the focus is never left under an open panel.
+ *
+ * With as many days picked as may be, the others are dimmed and cannot be
+ * picked, but the keyboard still moves across them: a day that could not take
+ * the focus would leave the arrow keys with nowhere to stand.
  */
 export function DayCalendar({ id, today, max, values, full, label, active, names, copy, onPick }: Props) {
   const [open, setOpen] = useState(false);
@@ -55,6 +76,7 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
   /** set when the cursor moved by keyboard (or on opening), so the day takes the focus */
   const focusCursor = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = `${id}-panel`;
 
@@ -118,14 +140,24 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
         move(addDays(cursor, 6 - weekdayIndex(cursor)));
         break;
       case "PageUp":
-        move(addDays(shiftMonth(cursor, -1), Number(cursor.slice(8)) - 1));
+        move(sameDayOf(cursor, -1));
         break;
       case "PageDown":
-        move(addDays(shiftMonth(cursor, 1), Number(cursor.slice(8)) - 1));
+        move(sameDayOf(cursor, 1));
         break;
       case "Escape":
         close();
         break;
+      case "Tab": {
+        // Leaving by Tab closes the panel; the browser then moves the focus on
+        // by itself, to the button that opened it or to what follows the form's row.
+        const stops = [...(panel.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])].filter(
+          (button) => !button.disabled && button.tabIndex !== -1,
+        );
+        const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+        if (document.activeElement === edge) setOpen(false);
+        return;
+      }
       default:
         return;
     }
@@ -135,8 +167,7 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
   // the month on show: its days, after as many blanks as put the 1st under its weekday
   const first = `${monthOf(cursor)}-01`;
   const date = new Date(isoToTime(first));
-  const length = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  const days = Array.from({ length }, (_, i) => addDays(first, i));
+  const days = Array.from({ length: monthLength(first) }, (_, i) => addDays(first, i));
   const title = `${names.months[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 
   return (
@@ -164,6 +195,7 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
       {open && (
         // the panel is placed against the row the button sits in (see IdeaForm)
         <div
+          ref={panel}
           id={panelId}
           role="dialog"
           aria-label={copy.title}
@@ -174,8 +206,8 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
             <button
               type="button"
               aria-label={copy.previousMonth}
-              disabled={monthOf(cursor) <= monthOf(today)}
-              onClick={() => turn(-1)}
+              aria-disabled={monthOf(cursor) <= monthOf(today) || undefined}
+              onClick={() => monthOf(cursor) > monthOf(today) && turn(-1)}
               className={navButton}
             >
               <ArrowLeftIcon className="h-3 w-[18px]" />
@@ -186,8 +218,8 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
             <button
               type="button"
               aria-label={copy.nextMonth}
-              disabled={monthOf(cursor) >= monthOf(max)}
-              onClick={() => turn(1)}
+              aria-disabled={monthOf(cursor) >= monthOf(max) || undefined}
+              onClick={() => monthOf(cursor) < monthOf(max) && turn(1)}
               className={navButton}
             >
               <ArrowRightIcon className="h-3 w-[18px]" />
@@ -205,7 +237,9 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
           <div className="mt-1 grid grid-cols-7 gap-1">
             {days.map((iso, i) => {
               const picked = values.includes(iso);
-              const reachable = iso >= today && iso <= max && (picked || !full);
+              const inRange = iso >= today && iso <= max;
+              // in range, but as many days are picked as may be: dimmed, yet the keyboard can stand on it
+              const closed = inRange && full && !picked;
               const dayOfMonth = Number(iso.slice(8));
               return (
                 <button
@@ -214,7 +248,8 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
                   type="button"
                   // the first day starts under its own weekday
                   style={i === 0 ? { gridColumnStart: weekdayIndex(iso) + 1 } : undefined}
-                  disabled={!reachable}
+                  disabled={!inRange}
+                  aria-disabled={closed || undefined}
                   tabIndex={iso === cursor ? 0 : -1}
                   aria-label={`${names.weekdays[weekdayIndex(iso)]}, ${dayOfMonth} ${title}`}
                   aria-pressed={picked}
@@ -222,14 +257,16 @@ export function DayCalendar({ id, today, max, values, full, label, active, names
                   onClick={() => {
                     // the calendar stays open: more days may follow
                     setCursor(iso);
-                    onPick(iso);
+                    if (!closed) onPick(iso);
                   }}
                   className={`flex aspect-square items-center justify-center rounded-[10px] border text-[14.5px] leading-none transition-colors disabled:pointer-events-none disabled:border-transparent disabled:text-faint/55 ${
                     picked
                       ? "border-gold bg-gold font-medium text-on-gold"
-                      : iso === today
-                        ? "border-cream/45 text-cream hover:bg-raised"
-                        : "border-transparent text-cream hover:bg-raised"
+                      : closed
+                        ? "cursor-default border-transparent text-faint/55"
+                        : iso === today
+                          ? "border-cream/45 text-cream hover:bg-raised"
+                          : "border-transparent text-cream hover:bg-raised"
                   }`}
                 >
                   {dayOfMonth}

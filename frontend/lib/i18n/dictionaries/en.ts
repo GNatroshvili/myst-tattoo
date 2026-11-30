@@ -1,11 +1,10 @@
 /** English copy. `ka.ts` must mirror this shape exactly (it is typed against it). */
 export const en = {
   meta: {
-    title: "Myst Tattoo Studio - Tattoos & Piercings in Tbilisi",
+    title: "Tattoo & Piercing Studio in Tbilisi | Myst Tattoo Studio",
     description:
-      "Myst Tattoo Studio — a creative space in Tbilisi for self-expression, unique ideas and high-quality body art. Tattoos, piercings and gift vouchers.",
-    ogDescription: "A creative space for self-expression, unique ideas and high-quality body art.",
-    keywords: ["tattoo", "piercing", "Tbilisi", "tattoo studio", "Myst"],
+      "Tattoo shop in Tbilisi: custom tattoos drawn by our own artists and piercing with titanium jewelry. Highly rated on Google Maps, open daily 12:00–21:00.",
+    keywords: ["tattoo Tbilisi", "tattoo studio Tbilisi", "tattoo shop Tbilisi", "tattoo artists Tbilisi", "custom tattoos Tbilisi", "piercing Tbilisi", "piercing studio Tbilisi", "Myst Tattoo Studio"],
   },
   common: {
     homeAria: "Myst Tattoo Studio — home",
@@ -35,7 +34,7 @@ export const en = {
     titleLine2: "Piercings",
     subtitle: "In Tbilisi",
     tagline:
-      "Myst Tattoo Studio — a creative space for self-expression, unique ideas and high-quality body art.",
+      "Myst Tattoo Studio — custom tattooing by artists who draw every design themselves, and piercing under the same roof.",
   },
   quickLinks: {
     aria: "Explore",
@@ -43,6 +42,40 @@ export const en = {
     piercing: "Piercing",
     artists: "Our Artists",
     info: "Info & Care",
+  },
+  /**
+   * What the studio does, in a few lines, on the home page: each line leads to
+   * the page that shows it. `items` are in the order of the section's links
+   * (components/StudioServices.tsx): tattoos, piercing, booking, artists.
+   */
+  studio: {
+    eyebrow: "Myst / Studio",
+    title: "Myst Tattoo Studio in Tbilisi",
+    lead:
+      "We're a tattoo shop and piercing studio at 23 Akaki Shanidze St, open every day from 12:00 to 21:00. Whether we're the best tattoo studio in Tbilisi is for our guests to say — their reviews are on Google Maps.",
+    /** One line per thing the studio does; the component gives each its link (components/StudioServices.tsx). */
+    items: {
+      tattoos: {
+        title: "Custom tattoos",
+        text: "Your idea, designed and tattooed by our own artists: small and minimalist pieces, fine line, realistic work and blackwork.",
+        link: "See the tattoos",
+      },
+      piercing: {
+        title: "Piercing",
+        text: "Ear, nose, facial and body piercing. Prices are listed on the piercing page and include standard titanium jewelry.",
+        link: "See piercing prices",
+      },
+      consultation: {
+        title: "Cover-ups & consultation",
+        text: "An old tattoo can be reworked or covered. Every new one starts with a consultation, where the artist goes over the design and the price.",
+        link: "Book a consultation",
+      },
+      artists: {
+        title: "Tattoo artists",
+        text: "Each artist has their own hand and style. See their work, then book with the one whose style fits your idea.",
+        link: "Meet the artists",
+      },
+    },
   },
   /** A few pieces on the home page; each opens the full gallery. */
   featured: {
@@ -158,16 +191,19 @@ export const en = {
     },
   },
   artists: {
-    metaTitle: "Our Artists",
+    metaTitle: "Tattoo & Piercing Artists in Tbilisi",
     metaDescription:
-      "Meet the tattoo artists of Myst Tattoo Studio in Tbilisi. Each has their own hand and their own style — find the one whose work speaks to you.",
+      "Professional tattoo artists in Tbilisi, each with their own hand and style. Meet the artists of Myst Tattoo Studio, see their work and book a session.",
     eyebrow: "Myst / Artists",
     title: "Our Artists",
     subtitle: "In Tbilisi",
-    lead: "Meet the people behind the work. Each artist has their own hand and their own style — find the one whose work speaks to you.",
+    lead:
+      "Meet the people behind the work: the professional tattoo and piercing artists of Myst. Each has their own hand and their own style — find the one whose work speaks to you.",
     gridAria: "Artists",
     photoAria: "Artist photo placeholder",
     photoLabel: "Artist photo",
+    /** what an artist's photo shows, for image search and screen readers; {name} is filled in */
+    photoAlt: "{name}, artist at Myst Tattoo Studio in Tbilisi",
     openProfile: "Open artist profile",
     /** Shown while no artists have been added in the admin panel. */
     emptyTitle: "Artists coming soon",
@@ -181,11 +217,15 @@ export const en = {
     ctaText: "Tell us your idea and we'll suggest the artist whose style fits it best.",
     cta: "Contact Us",
   },
-  /** One artist's profile page. The title and description are the fallbacks. */
+  /** One artist's profile page. {name} is filled in; the description is used while the artist has no bio. */
   artist: {
-    metaTitle: "Artist profile",
+    metaTitleTattoo: "{name} — Tattoo Artist in Tbilisi",
+    metaTitlePiercer: "{name} — Piercing Artist in Tbilisi",
     metaDescription:
-      "A tattoo artist at Myst Tattoo Studio in Tbilisi: their style, their story and everything they have tattooed at the studio.",
+      "{name} is an artist at Myst Tattoo Studio in Tbilisi. See their style and the work they've done at the studio, then book a visit with them.",
+    /** what the artist does, as search engines are told */
+    jobTattoo: "Tattoo artist",
+    jobPiercer: "Piercer",
     back: "All artists",
     eyebrow: "Myst / Artist",
     book: "Book with this artist",
@@ -205,13 +245,14 @@ export const en = {
     allTattoos: "All Tattoos",
   },
   tattoos: {
-    metaTitle: "Tattoos",
+    metaTitle: "Custom Tattoos in Tbilisi — Portfolio",
     metaDescription:
-      "Tattoos drawn and tattooed at Myst Tattoo Studio in Tbilisi by our own artists. Browse the portfolio by artist or style.",
+      "Custom tattoo design by Myst artists in Tbilisi: small, minimalist, fine line, realistic and blackwork tattoos. Browse the portfolio and book a consultation.",
     eyebrow: "Myst / Portfolio",
     title: "Tattoos",
-    subtitle: "By Myst Artists",
-    lead: "Every piece here was drawn and tattooed at Myst by our own artists. Filter by artist or style to find what speaks to you.",
+    subtitle: "Made in Tbilisi",
+    lead:
+      "Every tattoo here is a custom design, drawn and tattooed at Myst. We do small and minimalist pieces, fine line, realistic work and blackwork, plus cover-ups — send us your idea.",
     filtersAria: "Filters",
     artistLabel: "Artist",
     styleLabel: "Style",
@@ -223,6 +264,9 @@ export const en = {
     /** What a photo shows, for screen readers; {style} and {artist} are filled in. */
     photoAlt: "{style} tattoo",
     photoAltBy: "{style} tattoo by {artist}",
+    /** the same for a tattoo whose style is no longer in the list */
+    photoAltPlain: "Tattoo",
+    photoAltPlainBy: "Tattoo by {artist}",
     /** Shown while no tattoos have been added in the admin panel. */
     noneTitle: "Tattoos coming soon",
     noneText: "We're adding our work to the gallery. Check back shortly.",
@@ -245,14 +289,57 @@ export const en = {
     ctaTitleLine1: "See something",
     ctaTitleLine2: "you love?",
     ctaText: "Send us your idea and we'll agree the design, placement and size.",
+    /** Under the gallery: the styles and services in words, one note each (components/ServiceNotes.tsx). */
+    notes: {
+      eyebrow: "Myst / Styles",
+      title: "Tattoo styles & services",
+      lead:
+        "A short guide to custom tattoos at Myst in Tbilisi: what each style looks like, what each service involves and what to send your artist first.",
+      items: [
+        {
+          title: "Small & minimalist tattoos",
+          text: "Initials, a date, a symbol or a few clean lines. For a small tattoo with words or numbers, send the exact text and, if you have one, a font you like.",
+        },
+        {
+          title: "Fine line tattoos",
+          text: "Thin, even lines for delicate drawings, flowers and script. The look is light and detailed, closer to a pen sketch than to bold ink.",
+        },
+        {
+          title: "Realistic tattoos",
+          text: "Portraits, animals and objects shaded to look lifelike. A sharp, well-lit reference photo gives the artist the detail to work from.",
+        },
+        {
+          title: "Blackwork tattoos",
+          text: "Solid black fills, bold lines and ornamental or geometric patterns. No color, just strong contrast between ink and skin.",
+        },
+        {
+          title: "Custom tattoo design",
+          text: "You only need an idea, a rough sketch or a few reference images to start. Your artist draws the design from what you send, and you agree on it before tattooing begins.",
+        },
+        {
+          title: "Tattoo cover-ups & reworks",
+          text: "Send a clear photo of the old tattoo along with its size. We'll tell you whether it can be covered with a new design or reworked and refreshed.",
+        },
+        {
+          title: "Tattoo consultation",
+          text: "Not sure yet about style, size or placement? Pick the consultation option in the booking form, or message us on Instagram, and talk it through before you decide.",
+        },
+        {
+          title: "Tattoo prices",
+          text: "Size, detail and style set the price, so there is no fixed list. Give the size in centimeters and the placement in your message, and your artist can price your piece.",
+        },
+      ],
+    },
   },
   piercing: {
-    metaTitle: "Piercing",
+    metaTitle: "Piercing Studio in Tbilisi — Prices",
     metaDescription:
-      "Piercing at Myst Tattoo Studio in Tbilisi: zones, prices with standard titanium jewelry, and piercings done at the studio.",
+      "Ear, nose, facial and body piercing in Tbilisi by a professional piercer. See the price list, with standard titanium jewelry included, and book on WhatsApp.",
     eyebrow: "Myst / Piercing",
     title: "Piercing",
     subtitle: "In Tbilisi",
+    lead:
+      "Myst is a piercing studio as well as a tattoo studio: ear, nose, facial and body piercing, done by a professional piercer. Pick a zone to see its prices, then tell us when suits you and we'll agree a time.",
     pricesAria: "Zones and prices",
     zonesAria: "Piercing zones",
     priceNote: "Prices include standard titanium jewelry.",
@@ -270,6 +357,9 @@ export const en = {
     /** What a photo shows, for screen readers; {place} and {artist} are filled in. */
     photoAlt: "{place} piercing",
     photoAltBy: "{place} piercing by {artist}",
+    /** the same for a photo whose place is no longer in the list */
+    photoAltPlain: "Piercing",
+    photoAltPlainBy: "Piercing by {artist}",
     /** Shown while no piercing photos have been added in the admin panel. */
     worksEmptyTitle: "Piercings coming soon",
     worksEmptyText: "We're adding our work to the gallery. Check back shortly.",
@@ -290,15 +380,45 @@ export const en = {
     ctaTitleLine1: "Ready for a",
     ctaTitleLine2: "new piercing?",
     ctaText: "Tell us the placement you want and we'll agree a day and time.",
+    /** Under the photos: the kinds of piercing in words, one note each (components/ServiceNotes.tsx). */
+    notes: {
+      eyebrow: "Myst / Placements",
+      title: "Types of piercing",
+      lead:
+        "Before you book, see what each kind of piercing covers and what to mention in your message to your piercer.",
+      items: [
+        {
+          title: "Ear piercing",
+          text: "A first lobe piercing, or cartilage higher up the ear. Mention any piercings already in that ear, so the new one can be placed with them in mind.",
+        },
+        {
+          title: "Nose piercing",
+          text: "Nostril or septum, and for a nostril, the side you prefer. If you can't decide which suits your face, say so when you write, and your piercer can advise.",
+        },
+        {
+          title: "Facial piercing",
+          text: "Eyebrow, lip and other placements on the face. A photo of the look you have in mind, even on someone else, makes the exact spot easier to agree on.",
+        },
+        {
+          title: "Body piercing",
+          text: "Want a navel piercing or one elsewhere on the body? If it is not in the price list, ask about it on WhatsApp or Instagram first.",
+        },
+        {
+          title: "Piercing prices & jewelry",
+          text: "The price next to each placement already covers standard titanium jewelry. Find yours in the list above and book knowing the cost.",
+        },
+      ],
+    },
   },
   blog: {
-    metaTitle: "Blog",
+    metaTitle: "Tattoo & Piercing Aftercare Blog",
     metaDescription:
-      "Aftercare guides, studio news and the stories behind the work at Myst Tattoo Studio in Tbilisi.",
+      "Tattoo aftercare, piercing healing, style guides and studio news from Myst Tattoo Studio in Tbilisi — practical advice from the people who do the work.",
     eyebrow: "Myst / Blog",
     title: "Blog",
     subtitle: "Stories & Care",
-    lead: "Aftercare guides, studio news and the stories behind the work.",
+    lead:
+      "Tattoo and piercing aftercare guides, notes on styles and news from the studio. Read them before your first session or while a new piece heals.",
     filterAria: "Filter by topic",
     all: "All",
     /** over the newest article, shown large above the rest */
@@ -324,9 +444,11 @@ export const en = {
   },
   /** The tattoo course's page. Its title, text and photos come from the admin panel. */
   course: {
-    metaTitle: "Tattoo Course",
+    /** the page's heading while no course has been posted */
+    title: "Tattoo Course",
+    metaTitle: "Tattoo Course in Tbilisi for Beginners",
     metaDescription:
-      "Learn tattooing at Myst Tattoo Studio in Tbilisi: what the course covers, how it runs and how to sign up.",
+      "Learn tattooing in Tbilisi: a tattoo course for beginners at Myst Tattoo Studio. See what the course covers and how it runs, then sign up on WhatsApp.",
     eyebrow: "Myst / Course",
     /** before the date the course was posted: "Posted: 23 November 2026" */
     published: "Posted",
@@ -360,13 +482,14 @@ export const en = {
   },
   /** The "About us" page. Its sections (photo, title, text) come from the admin panel. */
   about: {
-    metaTitle: "About Us",
+    metaTitle: "About Our Tattoo Studio in Tbilisi",
     metaDescription:
-      "Myst Tattoo Studio in Tbilisi: who we are, how we work and what to expect when you come in for a tattoo or a piercing.",
+      "Myst Tattoo Studio in Tbilisi: who we are, how we work and what to expect when you come in for a tattoo or a piercing. Find us at 23 Akaki Shanidze St.",
     eyebrow: "Myst / About",
     title: "About Us",
     subtitle: "Our Story",
-    lead: "Myst Tattoo Studio — a creative space for self-expression, unique ideas and high-quality body art.",
+    lead:
+      "You'll find Myst Tattoo Studio in Tbilisi at 23 Akaki Shanidze St, where tattoos and piercing share one space. Every tattoo starts with your idea and a conversation with the artist who will draw it. Open every day, 12:00–21:00.",
     sectionsAria: "About the studio",
     /** read out for a section's photo; {number} counts from 1 */
     photoAria: "Studio photo {number}",
@@ -378,7 +501,7 @@ export const en = {
   privacy: {
     metaTitle: "Privacy Policy",
     metaDescription:
-      "How the website of Myst Tattoo Studio in Tbilisi treats your data: the Google map, the reviews from Google Maps and the booking form.",
+      "How the Myst Tattoo Studio website handles your data: the Google map, the reviews it shows from Google Maps and the booking form that opens WhatsApp.",
     eyebrow: "Myst / Privacy",
     title: "Privacy Policy",
     /** before the date the text was last saved: "Last updated: 24 November 2026" */
@@ -391,6 +514,10 @@ export const en = {
   },
   footer: {
     city: "Tbilisi, Georgia",
+    /** under the address; {hours} is filled in from lib/site.ts */
+    hours: "Open daily {hours}",
+    /** the phone link's name for screen readers; {phone} is the number */
+    phoneAria: "Call the studio: {phone}",
     follow: "Follow us",
     question: "Have a question?",
     contact: "Contact us",

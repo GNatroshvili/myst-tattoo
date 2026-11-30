@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Backdrop } from "@/components/Backdrop";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { JsonLd } from "@/components/JsonLd";
+import { JumpLink } from "@/components/JumpLink";
 import { StarRule } from "@/components/StarRule";
 import { CalendarIcon } from "@/components/ui/Icons";
 import { getPrivacy } from "@/lib/api";
@@ -10,6 +12,7 @@ import { postDay } from "@/lib/blog";
 import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
 import { displayCase, hasLocale } from "@/lib/i18n/config";
 import { policyBlocks, policyParts, standardPolicy } from "@/lib/privacy";
+import { breadcrumbData, pageMetadata } from "@/lib/seo";
 import { instagramDmUrl, site } from "@/lib/site";
 import { localized } from "@/lib/types";
 import { whatsappUrl } from "@/lib/whatsapp";
@@ -18,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/privacy">)
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const t = dictionaryFor(lang).privacy;
-  return { title: t.metaTitle, description: t.metaDescription };
+  return pageMetadata({ lang, path: "/privacy", title: t.metaTitle, description: t.metaDescription });
 }
 
 type Copy = { lang: Locale; t: Dictionary["privacy"] };
@@ -72,12 +75,12 @@ async function Policy({ lang, t }: Copy) {
           <ol className="mt-4 border-l border-cream/14">
             {sections.map((section) => (
               <li key={section.id}>
-                <a
+                <JumpLink
                   href={`#${section.id}`}
                   className="-ml-px block border-l border-transparent py-[7px] pl-4 text-[15px] font-light leading-[21px] text-body transition-colors hover:border-gold hover:text-gold"
                 >
                   {section.text}
-                </a>
+                </JumpLink>
               </li>
             ))}
           </ol>
@@ -174,6 +177,14 @@ export default async function PrivacyPage() {
   return (
     <div className="page-ground relative isolate min-h-dvh overflow-hidden">
       <Backdrop scope="privacy" />
+      <JsonLd
+        data={[
+          breadcrumbData(lang, [
+            { name: dict.nav.home, path: "/" },
+            { name: t.title, path: "/privacy" },
+          ]),
+        ]}
+      />
       <div className="container-x">
         <Header lang={lang} nav={dict.nav} common={dict.common} switcherLabel={dict.langSwitcher.aria} />
         <main>

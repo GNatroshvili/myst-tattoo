@@ -53,8 +53,14 @@ type Props = {
   onNext: () => void;
 };
 
+// Where the text column is narrow (under 280px: the narrowest phones, and the
+// window while it is only just wide enough for two columns) the two buttons are
+// a little tighter and go without their arrows: with the Georgian words the row
+// would otherwise be wider than the column and make the window scroll sideways.
+// The column's own width decides, not the screen's (`@container` below).
 const step =
-  "inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full border border-cream/28 px-3.5 text-[15px] text-cream transition-colors hover:border-gold hover:text-gold sm:px-[18px]";
+  "inline-flex h-11 shrink-0 items-center gap-2.5 rounded-full border border-cream/28 px-3.5 text-[15px] text-cream transition-colors hover:border-gold hover:text-gold sm:px-[18px] @max-[279px]:gap-2 @max-[279px]:px-3 @max-[279px]:text-[14px]";
+const stepArrow = "h-3 w-[18px] @max-[279px]:hidden";
 
 /**
  * Details of one piece of work, over a dimmed and blurred page: the photo on
@@ -81,18 +87,37 @@ export function WorkModal({
   const dialog = useRef<HTMLDivElement>(null);
 
   // While open: keyboard focus moves into the window and the page behind stops
-  // scrolling. On close both go back to how they were.
+  // scrolling. Where a scrollbar takes room of its own, that room is kept, so
+  // the page does not jump sideways under the window (as under the phone menu).
+  // On close everything goes back to how it was.
+  // The opener is noted once: when the page is hidden and shown again (React
+  // keeps a recent page mounted), this runs again, and by then the focus is
+  // somewhere else.
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    if (!opener.current && active instanceof HTMLElement && active !== document.body) opener.current = active;
     const root = document.documentElement;
-    const overflow = root.style.overflow;
+    const body = document.body;
+    const scrollbar = window.innerWidth - root.clientWidth;
+    const before = { overflow: root.style.overflow, padding: body.style.paddingRight };
     root.style.overflow = "hidden";
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
     dialog.current?.focus();
     return () => {
-      root.style.overflow = overflow;
-      opener?.focus({ preventScroll: true });
+      root.style.overflow = before.overflow;
+      body.style.paddingRight = before.padding;
+      opener.current?.focus({ preventScroll: true });
     };
   }, []);
+
+  // Stepping to a piece that has no artist takes the "View profile" link away.
+  // If the focus stood on it, it would fall out of the window and the keys
+  // (Escape, the arrows) would stop answering: it goes back to the window.
+  useEffect(() => {
+    const el = dialog.current;
+    if (el && !el.contains(document.activeElement)) el.focus();
+  }, [id]);
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") onClose();
@@ -115,7 +140,7 @@ export function WorkModal({
   }
 
   return (
-    <div onKeyDown={onKeyDown} className="fixed inset-0 z-50 flex items-center justify-center p-6">
+    <div onKeyDown={onKeyDown} className="fixed inset-0 z-50 flex items-center justify-center p-6 max-[379px]:p-3">
       {/* the dimmed page: clicking it closes the window (keyboard users have the cross) */}
       <button
         type="button"
@@ -146,14 +171,19 @@ export function WorkModal({
           />
         </div>
 
-        <div className="flex min-w-0 flex-[1_1_300px] flex-col px-6 pb-[30px] pt-[46px] sm:px-[38px]">
+        <div className="@container flex min-w-0 flex-[1_1_300px] flex-col px-6 pb-[30px] pt-[46px] sm:px-[38px]">
           <p className="caps eyebrow">{displayCase(copy.eyebrow, lang)}</p>
 
           <p className="caps label-caps mt-8">{displayCase(label, lang)}</p>
+          {/* Georgian names run long ("ორნამენტული" is one word): their size
+              follows the column, on phones and where the window is two columns
+              wide, so the word fits; `break-words` is for a name longer still. */}
           <h2
-            className={`mt-2 font-display text-[length:calc(46px*var(--display-scale))] leading-[48px] tracking-[0.5px] text-cream ${
+            className={`mt-2 break-words font-display leading-[48px] tracking-[0.5px] text-cream ${
               // the lighter Georgian cut matches Italiana's strokes
-              lang === "ka" ? "font-light" : "font-normal"
+              lang === "ka"
+                ? "text-[length:calc(clamp(28px,14cqi,46px)*var(--display-scale))] font-light"
+                : "text-[length:calc(46px*var(--display-scale))] font-normal"
             }`}
           >
             {heading}
@@ -187,19 +217,24 @@ export function WorkModal({
           )}
 
           {/* closes the window on the way to the booking page, so coming back finds the gallery */}
-          <Link href={bookPath(lang, { service })} onClick={onClose} className="btn btn-gold mt-auto flex px-6">
+          <Link
+            href={bookPath(lang, { service })}
+            onClick={onClose}
+            // a touch smaller on the narrowest phones, where the longest wording would not fit on its line
+            className="btn btn-gold mt-auto flex px-6 max-[379px]:px-4 max-[379px]:text-[14.5px]"
+          >
             {copy.book} <ArrowUpRightIcon className="h-[13px] w-[13px]" />
           </Link>
 
           <div className="mt-[18px] flex items-center justify-between gap-2 sm:gap-3">
             <button type="button" onClick={onPrev} className={step}>
-              <ArrowLeftIcon className="h-3 w-[18px]" />
+              <ArrowLeftIcon className={stepArrow} />
               {copy.previous}
             </button>
             <span className="whitespace-nowrap text-[14px] leading-5 text-muted">{position}</span>
             <button type="button" onClick={onNext} className={step}>
               {copy.next}
-              <ArrowRightIcon className="h-3 w-[18px]" />
+              <ArrowRightIcon className={stepArrow} />
             </button>
           </div>
         </div>

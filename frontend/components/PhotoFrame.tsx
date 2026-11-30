@@ -11,10 +11,23 @@ type Props = {
    * does, or (with no photo) that one is missing.
    */
   aria: string;
+  /**
+   * What the photo shows, as the image's own description: what an image search
+   * reads. Needed when `aria` says what picking the tile does ("Open tattoo
+   * details: …"); a tile that is not picked is described by `aria` already.
+   */
+  alt?: string;
+  /** the photo is the first thing on the page: fetched at once, ahead of the rest */
+  eager?: boolean;
   /** The photo. Without one the frame shows `icon` and `label` in its place. */
   photo?: Photo | null;
-  /** which of the photo's two files to load: the small copy unless the frame is large */
-  size?: "thumb" | "full";
+  /**
+   * Which of the photo's two files to load: the small copy unless the frame
+   * is large. "auto" leaves it to the browser, for a frame in between: the
+   * small copy on an ordinary screen and the photo itself on a sharp one,
+   * where the small copy would look soft.
+   */
+  size?: "thumb" | "full" | "auto";
   /** small caption under the icon, already in display case */
   label: string;
   icon: ReactNode;
@@ -49,6 +62,8 @@ const pickable = "transition-colors hover:border-cream/45";
 export function PhotoFrame({
   ratio,
   aria,
+  alt,
+  eager = false,
   photo,
   size = "thumb",
   label,
@@ -60,17 +75,41 @@ export function PhotoFrame({
 }: Props) {
   const style = { aspectRatio: ratio };
   const look = `${frame} ${tones[tone].ground}`;
-  const content = photo ? (
-    // Uploaded photos are already sized and compressed by the backend, so they
-    // are shown as they are. The frame carries the description (`aria`).
-    <Image src={photo[size]} alt="" fill unoptimized className="object-cover" draggable={false} />
-  ) : (
+  // A screen reader hears the frame's `aria` and nothing twice: a link's or a
+  // button's name replaces what is inside it.
+  const described = alt ?? (href || onClick ? "" : aria);
+  const content = !photo ? (
     <>
       {icon}
       <span className={`caps text-[10px] leading-[14px] tracking-[3.2px] ${tones[tone].label}`}>
         {label}
       </span>
     </>
+  ) : size === "auto" ? (
+    // Two files and the browser picks by the screen's sharpness. That takes a
+    // plain image: next/image offers one file when it is told not to resize.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={photo.thumb}
+      srcSet={`${photo.thumb} 1x, ${photo.full} 2x`}
+      alt={described}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className="absolute inset-0 h-full w-full object-cover"
+    />
+  ) : (
+    // Uploaded photos are already sized and compressed by the backend, so they
+    // are shown as they are.
+    <Image
+      src={photo[size]}
+      alt={described}
+      fill
+      unoptimized
+      {...(eager && { loading: "eager" as const, fetchPriority: "high" as const })}
+      className="object-cover"
+      draggable={false}
+    />
   );
 
   if (href) {
@@ -93,8 +132,9 @@ export function PhotoFrame({
       </button>
     );
   }
+  // with a photo the image describes itself; the empty frame needs the words
   return (
-    <div role="img" aria-label={aria} style={style} className={`${look} ${className}`}>
+    <div {...(!photo && { role: "img", "aria-label": aria })} style={style} className={`${look} ${className}`}>
       {content}
     </div>
   );

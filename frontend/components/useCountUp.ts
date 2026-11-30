@@ -20,11 +20,17 @@ const DURATION = 3000;
 export function useCountUp(value: number, write: (n: number) => string) {
   const numberRef = useRef<HTMLSpanElement>(null);
   const plusRef = useRef<HTMLSpanElement>(null);
+  /**
+   * The count has started once already. Next.js keeps a page while another is
+   * shown and runs this effect again when the visitor returns: the number then
+   * stays where it landed instead of counting a second time.
+   */
+  const played = useRef(false);
 
   useEffect(() => {
     const el = numberRef.current;
     const sign = plusRef.current;
-    if (!el || value < 2) return;
+    if (!el || value < 2 || played.current) return;
 
     let frame = 0;
     // waits at 1, out of sight, until the visitor scrolls down to it
@@ -35,6 +41,7 @@ export function useCountUp(value: number, write: (n: number) => string) {
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         watcher.disconnect();
+        played.current = true;
         const start = performance.now();
         const tick = (now: number) => {
           const t = Math.min(1, (now - start) / DURATION);

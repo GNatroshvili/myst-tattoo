@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Backdrop } from "@/components/Backdrop";
 import { Footer } from "@/components/Footer";
@@ -5,6 +6,20 @@ import { Header } from "@/components/Header";
 import { SectionDivider } from "@/components/SectionDivider";
 import { getDictionary } from "@/lib/i18n";
 import { bookPath, displayCase, localePath } from "@/lib/i18n/config";
+
+/**
+ * The tab says what the page says. Search engines are asked to leave it out:
+ * Next.js adds "noindex" by itself, and saying so here keeps the layout's
+ * "index, follow" from standing beside it.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict } = await getDictionary();
+  return {
+    title: dict.notFound.title,
+    description: dict.notFound.text,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function NotFound() {
   const { lang, dict } = await getDictionary();

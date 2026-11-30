@@ -6,6 +6,7 @@ import { CtaPanel } from "@/components/CtaPanel";
 import { EmptyNote } from "@/components/EmptyNote";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { JsonLd } from "@/components/JsonLd";
 import { Reveal } from "@/components/motion/Reveal";
 import { PageIntro } from "@/components/PageIntro";
 import { PhotoFrame } from "@/components/PhotoFrame";
@@ -14,13 +15,14 @@ import { getArtists } from "@/lib/api";
 import { cascade } from "@/lib/cascade";
 import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
 import { bookPath, displayCase, hasLocale, localePath } from "@/lib/i18n/config";
+import { breadcrumbData, pageMetadata } from "@/lib/seo";
 import { instagramHandle, localized } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/artists">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const t = dictionaryFor(lang).artists;
-  return { title: t.metaTitle, description: t.metaDescription };
+  return pageMetadata({ lang, path: "/artists", title: t.metaTitle, description: t.metaDescription });
 }
 
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(226px,1fr))] gap-x-6 gap-y-11 pt-[60px]";
@@ -45,12 +47,15 @@ async function ArtistsGrid({ lang, t }: { lang: Locale; t: Dictionary["artists"]
         return (
           // Like the gallery tiles, the card grows a touch under the mouse. It
           // reveals on a wrapper of its own, which leaves that growing alone.
-          <Reveal key={artist.id} delay={cascade(i)} className="flex min-w-0">
+          // The first four cards are at the top of the page: they enter as the page appears.
+          <Reveal key={artist.id} delay={cascade(i)} atOnce={i < 4} className="flex min-w-0">
             <article className="flex w-full min-w-0 flex-col transition-transform duration-200 hover:scale-[1.03]">
               <PhotoFrame
                 ratio="3 / 4"
                 aria={`${t.openProfile}: ${name}`}
+                alt={t.photoAlt.replace("{name}", name)}
                 photo={artist.photo}
+                eager={i === 0}
                 label={displayCase(t.photoLabel, lang)}
                 icon={<PersonIcon className="h-11 w-11 text-rose" />}
                 href={profile}
@@ -94,16 +99,30 @@ async function ArtistsGrid({ lang, t }: { lang: Locale; t: Dictionary["artists"]
   );
 }
 
-/** Shown while the artists load: four empty cards in the grid's shape. */
+/**
+ * Shown while the artists load: four empty cards in the grid's shape, each as
+ * tall as a real card (the name, three lines of bio, the Instagram line and the
+ * buttons), so the page under the grid does not jump when the cards arrive.
+ */
 function ArtistsGridSkeleton() {
   return (
     <div aria-hidden className={`${grid} animate-pulse`}>
       {Array.from({ length: 4 }).map((_, i) => (
         <div key={i}>
           <div className="aspect-[3/4] rounded-[14px] border border-cream/10 bg-surface" />
-          <div className="mx-1 mt-4 h-5 w-32 rounded bg-cream/[0.07]" />
-          <div className="mx-1 mt-3 h-4 rounded bg-cream/[0.05]" />
-          <div className="mx-1 mt-2 h-4 w-2/3 rounded bg-cream/[0.05]" />
+          <div className="mx-1 pt-3">
+            <div className="h-6 w-32 rounded bg-cream/[0.07]" />
+          </div>
+          <div className="mx-1 mt-2 flex h-[66px] flex-col justify-center gap-1.5">
+            <div className="h-4 rounded bg-cream/[0.05]" />
+            <div className="h-4 rounded bg-cream/[0.05]" />
+            <div className="h-4 w-2/3 rounded bg-cream/[0.05]" />
+          </div>
+          <div className="h-11" />
+          <div className="mx-1 flex items-center justify-between pt-1">
+            <div className="h-5 w-28 rounded bg-cream/[0.07]" />
+            <div className="h-11 w-24 rounded-full border border-cream/10" />
+          </div>
         </div>
       ))}
     </div>
@@ -117,6 +136,14 @@ export default async function ArtistsPage() {
   return (
     <div className="page-ground relative isolate min-h-dvh overflow-hidden">
       <Backdrop scope="artists" />
+      <JsonLd
+        data={[
+          breadcrumbData(lang, [
+            { name: dict.nav.home, path: "/" },
+            { name: dict.nav.artists, path: "/artists" },
+          ]),
+        ]}
+      />
       <div className="container-x">
         <Header lang={lang} nav={dict.nav} common={dict.common} switcherLabel={dict.langSwitcher.aria} />
         <main>

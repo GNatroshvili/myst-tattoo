@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArtistWorks } from "@/components/ArtistWorks";
 import { Backdrop } from "@/components/Backdrop";
 import { CtaPanel } from "@/components/CtaPanel";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { JsonLd } from "@/components/JsonLd";
+import { JumpLink } from "@/components/JumpLink";
 import { Reveal } from "@/components/motion/Reveal";
 import { PhotoFrame } from "@/components/PhotoFrame";
 import { SectionDivider } from "@/components/SectionDivider";
@@ -18,31 +20,50 @@ import {
   PersonIcon,
 } from "@/components/ui/Icons";
 import { getArtist } from "@/lib/api";
+import { excerpt } from "@/lib/blog";
 import { dictionaryFor, getDictionary } from "@/lib/i18n";
 import { bookPath, displayCase, hasLocale, localePath } from "@/lib/i18n/config";
 import { piercingAlt } from "@/lib/piercing";
-import { instagramHandle, localized } from "@/lib/types";
+import { artistData, breadcrumbData, pageMetadata, photoImage } from "@/lib/seo";
+import { instagramHandle, localized, type Artist } from "@/lib/types";
 
 /**
  * The profile is read from the backend on every request, and the page waits
- * for it rather than showing a placeholder first. An address with no artist
- * behind it shows the "not found" page; once built, the response has already
- * begun by then, so it goes out as 200 marked "noindex" rather than as a 404.
+ * for it rather than showing a placeholder first.
+ *
+ * An address with no artist behind it shows the "not found" page. To a
+ * browser the response has already begun by then, so it goes out as 200
+ * marked "noindex"; a search engine's crawler is answered with the whole page
+ * at once (`htmlLimitedBots` in next.config.ts) and gets a real 404. In the
+ * same way a crawler gets a real redirect for an address the profile used to
+ * have, and a 500 when the backend could not be read (lib/api.ts), which
+ * tells it to come back later rather than to forget the page.
  */
 export const instant = false;
+
+/** A piercer has piercings to show and no tattoos; everyone else is a tattoo artist. */
+const isPiercer = (artist: Artist) => (artist.tattoos ?? []).length === 0 && (artist.piercings ?? []).length > 0;
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/artists/[id]">): Promise<Metadata> {
   const { lang, id } = await params;
   if (!hasLocale(lang)) return {};
-  const t = dictionaryFor(lang).artist;
+  const dict = dictionaryFor(lang);
+  const t = dict.artist;
   const artist = await getArtist(id);
-  if (!artist) return { title: t.metaTitle, description: t.metaDescription };
-  return {
-    title: localized(artist.nickname, lang),
-    description: localized(artist.bio, lang) || t.metaDescription,
-  };
+  // nobody behind the address: the page answers "not found"
+  if (!artist) return { title: dict.notFound.title, robots: { index: false, follow: false } };
+  const name = localized(artist.nickname, lang);
+  return pageMetadata({
+    lang,
+    // the profile's own address, whichever one led here (an id, a name it used to have)
+    path: `/artists/${artist.slug}`,
+    title: (isPiercer(artist) ? t.metaTitlePiercer : t.metaTitleTattoo).replace("{name}", name),
+    description: excerpt(localized(artist.bio, lang), 160) || t.metaDescription.replace("{name}", name),
+    image: artist.photo ? photoImage(artist.photo, dict.artists.photoAlt.replace("{name}", name)) : null,
+    kind: "profile",
+  });
 }
 
 export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/[id]">) {
@@ -52,6 +73,10 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
 
   const { lang, dict } = await getDictionary();
   const t = dict.artist;
+  // A profile has one address, the one made from the artist's name today. Any
+  // other that still finds them (their id, a name they had before) leads there.
+  if (artist.slug !== id) permanentRedirect(localePath(lang, `/artists/${artist.slug}`));
+
   // the same artist on both sites: the nickname and the bio in the page's language
   const name = localized(artist.nickname, lang);
   const bio = localized(artist.bio, lang);
@@ -63,10 +88,35 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
   const tags = artist.styles.map((style) => localized(style.name, lang));
   if (piercings.length > 0) tags.push(dict.artists.piercingTag);
   const styles = tags.join(" / ");
+  // Next.js keeps a page in the document while another is shown, so two
+  // profiles (or a profile and the piercing page) can be there together: the
+  // names "See works" jumps to are this artist's own.
+  const worksId = `works-${artist.slug}`;
+  const piercingsId = `piercings-${artist.slug}`;
 
   return (
     <div className="page-ground relative isolate min-h-dvh overflow-hidden">
       <Backdrop scope="artist" />
+      <JsonLd
+        data={[
+          artistData({
+            lang,
+            path: `/artists/${artist.slug}`,
+            name,
+            otherName: lang === "en" ? artist.nickname.ka : artist.nickname.en,
+            jobTitle: isPiercer(artist) ? t.jobPiercer : t.jobTattoo,
+            description: bio,
+            photo: artist.photo,
+            instagramUrl: artist.instagramUrl,
+            styles: artist.styles.map((style) => localized(style.name, lang)),
+          }),
+          breadcrumbData(lang, [
+            { name: dict.nav.home, path: "/" },
+            { name: dict.nav.artists, path: "/artists" },
+            { name, path: `/artists/${artist.slug}` },
+          ]),
+        ]}
+      />
       <div className="container-x">
         <Header lang={lang} nav={dict.nav} common={dict.common} switcherLabel={dict.langSwitcher.aria} />
         <main>
@@ -86,9 +136,10 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
           <section className="flex flex-col gap-y-9 pt-[18px] min-[898px]:flex-row min-[898px]:items-center min-[898px]:gap-x-16 lg:pl-5">
             <PhotoFrame
               ratio="3 / 4"
-              aria={artist.photo ? name : dict.artists.photoAria}
+              aria={artist.photo ? dict.artists.photoAlt.replace("{name}", name) : dict.artists.photoAria}
               photo={artist.photo}
               size="full"
+              eager
               label={displayCase(dict.artists.photoLabel, lang)}
               icon={<PersonIcon strokeWidth={1.2} className="h-[52px] w-[52px] text-rose" />}
               className="enter mx-auto w-[min(100%,max(240px,(100svh_-_400px)_*_0.75))] min-[898px]:mx-0 min-[898px]:w-auto min-[898px]:min-w-[240px] min-[898px]:flex-[0_1_350px]"
@@ -128,19 +179,19 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
                 <Link href={bookPath(lang, { artist: artist.slug })} className="btn btn-gold">
                   {t.book} <ArrowUpRightIcon className="h-[13px] w-[13px]" />
                 </Link>
-                <a href="#works" className="btn btn-outline">
+                <JumpLink href={`#${worksId}`} className="btn btn-outline">
                   {t.seeWorks}
-                </a>
+                </JumpLink>
               </div>
             </div>
           </section>
 
           {showTattoos && (
-            <section id="works" aria-labelledby="works-title" className="scroll-mt-6 pt-[72px]">
+            <section id={worksId} aria-labelledby={`${worksId}-title`} className="scroll-mt-6 pt-[72px]">
               <Reveal>
                 <SectionDivider />
                 <h2
-                  id="works-title"
+                  id={`${worksId}-title`}
                   className="display mt-[22px] text-center text-[length:calc(clamp(36px,4vw,52px)*var(--display-scale))] leading-[1.04] tracking-[0.5px] text-cream"
                 >
                   {displayCase(t.worksTitle, lang)}
@@ -155,16 +206,16 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
           )}
 
           {piercings.length > 0 && (
-            // "See works" above jumps to #works: that is this section when there are no tattoos
+            // "See works" above jumps to the works: that is this section when there are no tattoos
             <section
-              id={showTattoos ? "piercings" : "works"}
-              aria-labelledby="piercings-title"
+              id={showTattoos ? piercingsId : worksId}
+              aria-labelledby={`${piercingsId}-title`}
               className="scroll-mt-6 pt-[72px]"
             >
               <Reveal>
                 <SectionDivider />
                 <h2
-                  id="piercings-title"
+                  id={`${piercingsId}-title`}
                   className="display mt-[22px] text-center text-[length:calc(clamp(36px,4vw,52px)*var(--display-scale))] leading-[1.04] tracking-[0.5px] text-cream"
                 >
                   {displayCase(t.piercingsTitle, lang)}

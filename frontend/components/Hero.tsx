@@ -2,6 +2,7 @@ import Link from "next/link";
 import { displayCase, localePath, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { HeroVideo } from "./HeroVideo";
+import { JumpLink } from "./JumpLink";
 import { StarRule } from "./StarRule";
 import { ArrowUpRightIcon } from "./ui/Icons";
 
@@ -51,14 +52,18 @@ export function Hero({ lang, dict }: { lang: Locale; dict: Dictionary }) {
           {displayCase(t.eyebrow, lang)}
         </p>
 
-        <h1 className="display enter enter-1 mt-[26px] text-[length:calc(clamp(40px,12vw,64px)*var(--display-scale))] leading-[1.02] tracking-[0.5px] text-cream lg:text-[length:calc(clamp(48px,5.9vw,76px)*var(--display-scale))] lg:leading-none">
-          {displayCase(t.titleLine1, lang)}
-          <br />
-          {displayCase(t.titleLine2, lang)}
+        {/* One heading in two voices: the display title and, under it, the
+            spaced line that says where. Read together ("Tattoos & Piercings
+            in Tbilisi") they are what the page is about, so both are its h1. */}
+        <h1>
+          <span className="display enter enter-1 mt-[26px] block text-[length:calc(clamp(40px,12vw,64px)*var(--display-scale))] leading-[1.02] tracking-[0.5px] text-cream lg:text-[length:calc(clamp(48px,5.9vw,76px)*var(--display-scale))] lg:leading-none">
+            {displayCase(t.titleLine1, lang)} <br />
+            {displayCase(t.titleLine2, lang)}
+          </span>{" "}
+          <span className="caps enter enter-2 mt-[26px] block text-[22px] font-light leading-[26px] tracking-[10px] text-cream">
+            {displayCase(t.subtitle, lang)}
+          </span>
         </h1>
-        <p className="caps enter enter-2 mt-[26px] text-[22px] font-light leading-[26px] tracking-[10px] text-cream">
-          {displayCase(t.subtitle, lang)}
-        </p>
 
         <StarRule className="enter enter-3 -ml-1.5 mt-[30px]" star="h-8 w-8" />
 
@@ -66,9 +71,10 @@ export function Hero({ lang, dict }: { lang: Locale; dict: Dictionary }) {
 
         {/* phones: two full-width buttons; from 640px they sit side by side as drawn */}
         <div className="enter enter-5 mt-[34px] flex flex-col gap-x-7 gap-y-3.5 sm:flex-row sm:flex-wrap">
-          <Link href={localePath(lang, "#idea")} className="btn btn-gold">
+          {/* down to the form on this page */}
+          <JumpLink href={localePath(lang, "#idea")} className="btn btn-gold">
             {dict.common.bookAppointment} <ArrowUpRightIcon className="h-[13px] w-[13px]" />
-          </Link>
+          </JumpLink>
           <Link href={localePath(lang, "/artists")} className="btn btn-outline">
             {dict.common.ourArtists}
           </Link>
