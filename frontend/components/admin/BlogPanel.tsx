@@ -7,7 +7,7 @@ import { postDate } from "@/lib/blog";
 import type { BlogPost, BlogTopic } from "@/lib/types";
 import { ImageIcon } from "../ui/Icons";
 import type { PanelProps } from "./AdminApp";
-import { api, form, json } from "./api";
+import { ApiError, api, form, json } from "./api";
 import { shrinkPhoto } from "./shrink";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb, usePreview } from "./ui";
 
@@ -178,7 +178,13 @@ type FormProps = Tools & {
  * ones or named on the spot, in both languages, and created with the article.
  * The date is not a field: it is the moment the article is added.
  */
-function PostForm({ post, topics, reload, explain, onDone, onCancel }: FormProps) {
+function PostForm({ post: opened, topics, reload, explain, onDone, onCancel }: FormProps) {
+  // The record the form was opened for, kept for as long as the form lives.
+  // The list can be re-read under the open form (its own new topic does that),
+  // and if the article was deleted elsewhere it is then missing from the list:
+  // the form must not turn into "new article" and add it again. It still
+  // saves to the same article, and is told that the article is gone.
+  const [post] = useState(opened);
   const [titleKa, setTitleKa] = useState(post?.title.ka ?? "");
   const [titleEn, setTitleEn] = useState(post?.title.en ?? "");
   /** a topic's id, NEW_TOPIC while a new one is being named, or "" before anything is picked */
@@ -229,7 +235,13 @@ function PostForm({ post, topics, reload, explain, onDone, onCancel }: FormProps
       await reload();
       onDone(post ? "ცვლილებები შენახულია." : "სტატია დაემატა და ჩანს საიტის ორივე ენაზე.");
     } catch (err) {
-      setError(explain(err));
+      // "not found" for the article being edited: deleted somewhere else while the form was open
+      const gone = post !== null && err instanceof ApiError && err.status === 404;
+      setError(
+        gone
+          ? "ეს სტატია აღარ არსებობს: სხვაგან წაიშალა. რაც აქ ჩაწერე, თუ გჭირდება, დააკოპირე და ფორმა დახურე."
+          : explain(err)
+      );
       setBusy(false);
     }
   }

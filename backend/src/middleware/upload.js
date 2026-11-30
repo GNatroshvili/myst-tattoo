@@ -1,5 +1,5 @@
 import multer from "multer";
-import { badRequest } from "../utils/http.js";
+import { HttpError, badRequest } from "../utils/http.js";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
@@ -19,15 +19,18 @@ const upload = multer({
  */
 export function photoUpload(req, res, next) {
   upload.single("photo")(req, res, (err) => {
-    if (err instanceof multer.MulterError) {
-      const tooLarge = err.code === "LIMIT_FILE_SIZE";
-      return next(
-        badRequest(
-          tooLarge ? "The photo is too large (max 15 MB)" : "Upload failed",
-          tooLarge ? "photo_too_large" : undefined
-        )
-      );
+    // nothing went wrong, or the refusal already says why (the wrong kind of file)
+    if (!err || err instanceof HttpError) return next(err);
+
+    const known = err instanceof multer.MulterError;
+    if (known && err.code === "LIMIT_FILE_SIZE") {
+      return next(badRequest("The photo is too large (max 15 MB)", "photo_too_large"));
     }
-    next(err);
+    // Everything else is a form that did not arrive as it should: cut short,
+    // sent without its boundary, the connection dropped, a field too many.
+    // That is the sender's mistake, not a fault of the server. The ones multer
+    // has no name for are noted in the log, in case one is a real fault.
+    if (!known) console.warn(`[upload] the form could not be read: ${err.message}`);
+    next(badRequest("Upload failed"));
   });
 }

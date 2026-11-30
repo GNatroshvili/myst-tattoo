@@ -9,6 +9,7 @@ import { bookPath, localePath, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { nav } from "@/lib/site";
 import { MENU_EVENT } from "@/lib/site-menu";
+import { JumpLink } from "./JumpLink";
 import { LangSwitcher } from "./LangSwitcher";
 import { Logo } from "./Logo";
 import { ArrowRightIcon, CloseIcon, MenuIcon } from "./ui/Icons";
@@ -80,8 +81,11 @@ export function Header({ lang, nav: t, common, switcherLabel }: Props) {
   }, [open]);
 
   const items = nav.map((item) => ({ ...item, href: localePath(lang, item.href), label: t[item.key] }));
-  // the home page has the form further down; from anywhere else it is a page of its own
-  const bookHref = pathname === localePath(lang) ? localePath(lang, "#idea") : bookPath(lang);
+  // the home page has the form further down, and "Book" scrolls to it; from
+  // anywhere else the form is a page of its own
+  const onHome = pathname === localePath(lang);
+  const bookHref = onHome ? localePath(lang, "#idea") : bookPath(lang);
+  const BookLink = onHome ? JumpLink : Link;
   // a page under a section (an artist's profile) keeps that section lit
   const isActive = (item: (typeof items)[number]) =>
     pathname === item.href || (item.key !== "home" && pathname.startsWith(`${item.href}/`));
@@ -129,9 +133,9 @@ export function Header({ lang, nav: t, common, switcherLabel }: Props) {
           {/* on the narrowest phones the switcher moves into the menu below */}
           <LangSwitcher lang={lang} label={switcherLabel} className="max-[359px]:hidden" />
 
-          <Link href={bookHref} className="btn btn-outline-gold hidden sm:inline-flex">
+          <BookLink href={bookHref} className="btn btn-outline-gold hidden sm:inline-flex">
             {common.bookNow} <ArrowRightIcon className="h-3 w-[18px]" />
-          </Link>
+          </BookLink>
 
           <button
             ref={toggle}
@@ -191,13 +195,13 @@ export function Header({ lang, nav: t, common, switcherLabel }: Props) {
                 </Link>
               );
             })}
-            <Link
+            <BookLink
               href={bookHref}
               onClick={() => setOpen(false)}
               className="btn btn-outline-gold mt-2 sm:hidden"
             >
               {common.bookNow} <ArrowRightIcon className="h-3 w-[18px]" />
-            </Link>
+            </BookLink>
             <LangSwitcher
               lang={lang}
               label={switcherLabel}

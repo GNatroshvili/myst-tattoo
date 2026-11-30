@@ -140,6 +140,13 @@ export function FaqPanel({ faqs, reload, explain }: PanelProps) {
   /** moving or deleting a question: one at a time */
   const [busy, setBusy] = useState(false);
   const [listError, setListError] = useState("");
+  /**
+   * Whether a question's form is open. There is one at a time, and opening
+   * another would drop what was typed in it, so the other questions' edit
+   * buttons wait until it is saved or cancelled. Asked of the list, not of
+   * `editing` alone: if that question is deleted elsewhere, the buttons come back.
+   */
+  const editorOpen = faqs.some((faq) => faq.id === editing);
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -226,7 +233,13 @@ export function FaqPanel({ faqs, reload, explain }: PanelProps) {
               {faqs.map((faq, i) => (
                 <li key={faq.id} className="border-b border-cream/12 py-4 last:border-b-0">
                   {editing === faq.id ? (
-                    <FaqEditor faq={faq} onClose={() => setEditing(null)} reload={reload} explain={explain} />
+                    <FaqEditor
+                      faq={faq}
+                      // closes this form only, never one opened since
+                      onClose={() => setEditing((now) => (now === faq.id ? null : now))}
+                      reload={reload}
+                      explain={explain}
+                    />
                   ) : (
                     <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
                       <div className="min-w-0 flex-[1_1_320px]">
@@ -262,7 +275,7 @@ export function FaqPanel({ faqs, reload, explain }: PanelProps) {
                         </button>
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={busy || editorOpen}
                           onClick={() => setEditing(faq.id)}
                           className="btn btn-outline btn-sm disabled:opacity-40"
                         >

@@ -38,6 +38,12 @@ still go to `backend/uploads/` and the database is the local MongoDB.
    | `SESSION_SECRET` | A long random string (see `backend/.env.example`) |
    | `CLIENT_ORIGIN` | The site's address, once you know it (step 4) |
 
+   The sign-in cookie is signed with `ADMIN_PASSWORD` and `SESSION_SECRET`
+   together. Changing either one later, and redeploying, signs every browser
+   out of `/admin`. Signing out in the panel only removes the cookie from that
+   browser, so this is also how to end a session on a device you no longer
+   have.
+
 3. **Storage → Create → Blob**: create a store with **public** access, in the
    same region as the database. Neither can be changed later. Then, on the
    store's **Projects** tab, **Connect to Project** and choose this project.
@@ -63,13 +69,19 @@ still go to `backend/uploads/` and the database is the local MongoDB.
    | --- | --- |
    | `API_URL` | The backend's production address, e.g. `https://<backend>.vercel.app` (no trailing slash) |
    | `NEXT_PUBLIC_WHATSAPP_NUMBER` | The studio's WhatsApp number, digits only |
-   | `SITE_URL` | Optional. The site's public address, written into `/sitemap.xml` and `/robots.txt`. Without it Vercel's production domain for the project is used, which is your own domain once you add one |
+   | `SITE_URL` | The site's public address, exactly as visitors should see it: `https://` and the domain, e.g. `https://myststudio.net`. Every page tells search engines its own address with it (the canonical link, the other-language links, link previews, `/sitemap.xml`, `/robots.txt`). Without it Vercel's production domain for the project is used; set it as soon as the project has more than one domain (with and without `www`), so the one you want listed is the one named |
+   | `GOOGLE_SITE_VERIFICATION` | Optional. The code Google Search Console gives under "HTML tag" (only the value of `content`), to prove the site is yours |
+   | `BING_SITE_VERIFICATION` | Optional. The same for Bing Webmaster Tools (the `msvalidate.01` value) |
    | `GOOGLE_PLACES_API_KEY` | Optional. Google key for the Places API (New): the rating and reviews on the home page |
    | `GOOGLE_PLACE_ID` | Optional. The studio's place ID on Google Maps |
    | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Google key for the Maps JavaScript API: the map on the home page |
    | `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Optional. A map ID styled in Google Cloud; without it the map uses the site's built-in dark style |
 
-3. Deploy. The admin panel is at `https://<site>/admin`.
+3. In **Settings → Functions**, set the region to the backend's (step 2,
+   item 4: `fra1`). Every page reads the backend while it is being sent, so the two
+   should sit side by side: a site left in Vercel's default region (`iad1`,
+   Washington) crosses the Atlantic for each of those reads.
+4. Deploy. The admin panel is at `https://<site>/admin`.
 
 The four Google settings are explained in `frontend/.env.example`. Without
 them the home page has no "Reviews & Location" section. The two `NEXT_PUBLIC_`
@@ -122,6 +134,28 @@ copy its value from the backend project's **Settings → Environment
 Variables**. Both scripts are safe to run again, and neither deletes anything
 locally.
 
+## 6. Search engines
+
+The pages describe themselves to search engines (titles, descriptions, the
+address each is known by, the studio's address and hours); see "Search
+engines" in `frontend/README.md`. Once the site is live at its own domain:
+
+1. Set `SITE_URL` on the site project to that domain and redeploy. The build
+   log says which address the pages name (`[config] search engines are told the
+   site lives at …`); `https://<site>/sitemap.xml` should list only addresses
+   that start with it.
+2. In [Google Search Console](https://search.google.com/search-console) add the
+   site (a "Domain" property through DNS, or a "URL prefix" property with the
+   code in `GOOGLE_SITE_VERIFICATION`), then under **Sitemaps** submit
+   `https://<site>/sitemap.xml`. Do the same in
+   [Bing Webmaster Tools](https://www.bing.com/webmasters).
+3. In the studio's Google Business Profile set the website to the same
+   `https://` address. The name, address, phone and opening hours shown there
+   are repeated on the site from `frontend/lib/site.ts`: when one changes,
+   change the other, so a search for the studio and the site agree.
+4. In Vercel's **Domains** settings make the other domains (the `www` twin,
+   the `*.vercel.app` address) redirect to the main one.
+
 ## Good to know
 
 - **Photo size.** Vercel refuses requests over 4.5 MB. The admin panel shrinks
@@ -135,4 +169,22 @@ locally.
   longer while the function starts and connects to the database.
 - **Another host.** The backend still runs as an ordinary server
   (`npm start`) on any host with a disk; leave the Blob store out and photos
-  stay in `uploads/`.
+  stay in `uploads/`. Two things Vercel sees to are then yours:
+  - **HTTPS.** Set `NODE_ENV=production` for the backend and serve the site
+    over HTTPS: the sign-in cookie is then sent over HTTPS only. (Over plain
+    HTTP a browser does not keep such a cookie, so signing in would not
+    stick.)
+  - **The visitor's address.** Sign-in attempts are counted per address, and
+    the backend can learn that address only from the `X-Forwarded-For` header:
+    the site passes `/api` requests on to it, adds no address of its own and
+    hands the header on exactly as it arrived. So run the site and the backend
+    on the same machine, put a reverse proxy (nginx, Caddy) in front of the
+    site, and have it **overwrite** that header with the visitor's address
+    (nginx: `proxy_set_header X-Forwarded-For $remote_addr;`). Keep the site's
+    own port closed to the outside, or the proxy can be walked around. Without
+    this every visitor counts as one address, so eight wrong passwords by
+    anyone lock sign-in for everybody for 15 minutes, and a visitor who writes
+    the header themselves gets a fresh count for every guess. (The backend
+    believes the header only when the request comes from its own machine. If
+    the site runs somewhere else, the backend sees the site's address for
+    every visitor and counts them all together.)

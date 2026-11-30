@@ -5,19 +5,21 @@ import { Backdrop } from "@/components/Backdrop";
 import { EmptyNote } from "@/components/EmptyNote";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { JsonLd } from "@/components/JsonLd";
 import { Reveal } from "@/components/motion/Reveal";
 import { PageIntro } from "@/components/PageIntro";
 import { getAboutSections } from "@/lib/api";
 import { paragraphs } from "@/lib/blog";
 import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
 import { displayCase, hasLocale } from "@/lib/i18n/config";
+import { breadcrumbData, pageMetadata } from "@/lib/seo";
 import { localized } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/about">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const t = dictionaryFor(lang).about;
-  return { title: t.metaTitle, description: t.metaDescription };
+  return pageMetadata({ lang, path: "/about", title: t.metaTitle, description: t.metaDescription });
 }
 
 type Copy = { lang: Locale; t: Dictionary["about"] };
@@ -50,13 +52,17 @@ async function Sections({ lang, t }: Copy) {
           <Reveal
             as="article"
             key={section.id}
+            // the first section is at the top of the page: it enters as the page appears
+            atOnce={i === 0}
             className={`${row} ${i % 2 ? "lg:flex-row-reverse" : "lg:flex-row"}`}
           >
-            <div role="img" aria-label={t.photoAria.replace("{number}", String(i + 1))} className={frame}>
-              {/* Already sized and compressed by the backend. */}
+            <div className={frame}>
+              {/* Already sized and compressed by the backend. A section's
+                  title, right beside the photo, introduces it; a photo of a
+                  section without one is counted, like the number beside it. */}
               <Image
                 src={section.image.full}
-                alt=""
+                alt={title ? "" : t.photoAria.replace("{number}", String(i + 1))}
                 fill
                 unoptimized
                 preload={i === 0}
@@ -123,6 +129,14 @@ export default async function AboutPage() {
   return (
     <div className="page-ground relative isolate min-h-dvh overflow-hidden">
       <Backdrop scope="about" />
+      <JsonLd
+        data={[
+          breadcrumbData(lang, [
+            { name: dict.nav.home, path: "/" },
+            { name: dict.nav.about, path: "/about" },
+          ]),
+        ]}
+      />
       <div className="container-x">
         <Header lang={lang} nav={dict.nav} common={dict.common} switcherLabel={dict.langSwitcher.aria} />
         <main>

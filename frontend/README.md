@@ -1,11 +1,13 @@
 # Myst Tattoo - Frontend
 
-Next.js (App Router, TypeScript, Tailwind CSS v4) landing page for Myst Tattoo Studio.
+Next.js (App Router, TypeScript, Tailwind CSS v4) website of Myst Tattoo Studio, in English (`/en`) and
+Georgian (`/ka`), with the admin panel at `/admin`. The pages read their content (artists, tattoos,
+piercings, blog, course, FAQ…) from the backend in `../backend`.
 
 ## Setup
 
 ```bash
-cp .env.example .env.local   # set NEXT_PUBLIC_WHATSAPP_NUMBER
+cp .env.example .env.local   # set NEXT_PUBLIC_WHATSAPP_NUMBER and API_URL
 npm install
 npm run dev                  # http://localhost:3000
 ```
@@ -13,25 +15,36 @@ npm run dev                  # http://localhost:3000
 ## Structure
 
 ```
+proxy.ts              # an address without a language (/, /artists) goes to its /en one, for good (308)
 app/
-  layout.tsx          # fonts (Cormorant Garamond + Inter), metadata
-  page.tsx            # home page composition
-  not-found.tsx       # styled 404
-  [lang]/book/        # the booking form on a page of its own: where "Book" leads from every page but home (not in the menu, sitemap or search)
-  [lang]/about/       # "About us": sections (photo, optional title, text) from the admin panel
-  [lang]/course/      # the tattoo course: title, date, photos and text from the admin panel
-  [lang]/privacy/     # the privacy policy: the admin panel's text, or the standard one in lib/privacy.ts
+  fonts.ts            # the typefaces: Outfit + Italiana, and the Noto Georgian pair for /ka
+  globals.css         # design tokens (@theme) + component classes
   sitemap.ts          # /sitemap.xml: every public page in both languages, with its photos
   robots.ts           # /robots.txt: what crawlers may open, and where the sitemap is
-  globals.css         # design tokens (@theme) + component classes
+  [lang]/
+    layout.tsx        # <html lang>, fonts, what every page's <head> starts from, the studio described to search engines
+    page.tsx          # home page composition
+    not-found.tsx     # styled 404, in the page's language
+    [...rest]/        # any other address under /en or /ka: answers "not found"
+    about/            # "About us": sections (photo, optional title, text) from the admin panel
+    artists/          # the artists; artists/[id] is one artist's profile with their work
+    tattoos/          # the portfolio, filtered by artist and style
+    piercing/         # zones and prices, and the piercing gallery
+    blog/             # the articles; blog/[id] is one article
+    course/           # the tattoo course: title, date, photos and text from the admin panel
+    book/             # the booking form on a page of its own: where "Book" leads from every page but home (not in the menu, sitemap or search)
+    privacy/          # the privacy policy: the admin panel's text, or the standard one in lib/privacy.ts
+  admin/              # the admin panel (Georgian only, kept out of search engines)
 components/
   Header.tsx          # nav + mobile menu (client)
   Hero.tsx            # headline + CTA over the studio film, which fills the section
   HeroVideo.tsx       # the film itself (public/videos): a still at first, the film once the page is up (client)
-  QuickLinks.tsx      # Tattoos / Piercing / Our Artists / Why Myst
+  QuickLinks.tsx      # Tattoos / Piercing / Our Artists / Info & Care (the blog)
   StudioStats.tsx     # the row of figures ("700+ reviews on Google") from the admin panel; left out while there are none (server)
   StatNumber.tsx      # one figure, counting up when scrolled to (client)
   useCountUp.ts       # the counting itself, shared with the review count
+  StudioServices.tsx  # what the studio does, in words: tattoos, piercing, consultation, artists, each linking to its page
+  FeaturedWorks.tsx   # the tattoos picked for the home page in the admin panel
   GiftVouchers.tsx    # voucher banner
   StudioReviews.tsx   # Google rating, reviews and the map's frame (server)
   StudioMap.tsx       # the Google map itself, loaded when scrolled to (client)
@@ -40,23 +53,50 @@ components/
   IdeaSection.tsx     # "Tell us your idea" layout (server)
   IdeaForm.tsx        # booking form -> WhatsApp deep link (client)
   CourseSignup.tsx    # the /course page's sign-up card -> WhatsApp deep link (client)
-  Footer.tsx
+  PageIntro.tsx       # the opening of an inner page: eyebrow, title and subtitle (one h1), lead
+  PhotoFrame.tsx      # a framed photo, or the placeholder that holds its place
+  WorkTile.tsx        # one piece in a gallery; WorkModal.tsx is the window it opens
+  JsonLd.tsx          # puts schema.org data (lib/seo.ts) on a page
+  Footer.tsx          # the studio's address, Instagram, contact, privacy link
   motion/MotionProvider.tsx  # around every public page: loads the animation code after the page is up (client)
   motion/Reveal.tsx   # a part that fades in and rises the first time it is scrolled to (client)
   motion/features.ts  # what the motion library needs, kept in a file of its own so it loads late
+  admin/              # the admin panel's panels and its API client
   ui/Icons.tsx
 lib/
-  site.ts             # studio details, nav, services
-  site-url.ts         # the site's public address (SITE_URL), for the sitemap and robots.txt
+  site.ts             # studio details: name, address, hours, phone, Instagram, navigation
+  site-url.ts         # the site's public address (SITE_URL), for canonical addresses, the sitemap and robots.txt
+  seo.ts              # a page's <head> (title, description, canonical, hreflang, link preview) and its schema.org data
+  i18n/               # the two languages: config.ts (paths, labels) and dictionaries/en.ts, ka.ts (every word a visitor reads)
+  api.ts              # reads from the backend (server only)
   google-place.ts     # the studio on Google Maps: rating, reviews, coordinates (Places API)
   privacy.ts          # the privacy policy's standard text, and how its text becomes headings and paragraphs
   dates.ts            # upcoming days in the studio's time zone
   cascade.ts          # the wait that makes a row of revealing parts arrive one after another
   whatsapp.ts         # message + wa.me URL builders
+scripts/
+  make-icons.mjs      # `npm run icons`: the site's icons from the logo
+  make-og.mjs         # `npm run og`: the picture a shared link shows (public/images/og.jpg)
 ```
 
-Nav targets `/artists`, `/tattoos`, `/piercing`, `/why-myst` are not built yet and
-show the styled 404 page.
+## Search engines
+
+What a search engine or a link preview is told about a page is written in one place, `lib/seo.ts`:
+
+- **`<head>`**: each page's `generateMetadata` calls `pageMetadata` with its path, title and description
+  (from the dictionaries, or from the artist / article it shows). That gives the page its canonical address,
+  its `hreflang` pair (`en`, `ka`, and `x-default` = English) and its Open Graph / Twitter card.
+- **schema.org data** (`JsonLd`): the studio (`TattooParlor`: address, hours, phone, map, Instagram) and the
+  website on every page, the path to the page (`BreadcrumbList`) on inner pages, the home page's questions
+  (`FAQPage`), an artist (`Person`) and an article (`BlogPosting`) on their own pages.
+- The studio's address, hours and phone are in `lib/site.ts` and must match its Google Business Profile.
+- All addresses start with `SITE_URL` (see `.env.example`); set `GOOGLE_SITE_VERIFICATION` /
+  `BING_SITE_VERIFICATION` to prove ownership in the search consoles.
+- For crawlers the answer waits until the page's `<head>` is complete and carries the page's true status
+  (`htmlLimitedBots` in `next.config.ts`): a real 404 for an address with nothing behind it, 308 for an old
+  one. Visitors get the instant shell first, which always starts as 200.
+- The footer shows the address, the opening hours and the phone number on every page, so what the
+  schema.org data says about the studio is also on the page.
 
 ## The hero film
 

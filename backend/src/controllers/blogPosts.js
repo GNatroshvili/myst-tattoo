@@ -1,7 +1,7 @@
 import { BODY_MAX, BlogPost, TITLE_MAX } from "../models/BlogPost.js";
 import { BlogTopic } from "../models/BlogTopic.js";
 import { badRequest, isId, notFound, text } from "../utils/http.js";
-import { removeImage, saveImage } from "../utils/images.js";
+import { discardImage, saveImage } from "../utils/images.js";
 import * as serialize from "../utils/serialize.js";
 import { uniqueSlug } from "../utils/slug.js";
 
@@ -68,7 +68,7 @@ export async function createPost(req, res) {
   try {
     post = await BlogPost.create({ title, slug, topic, body, image });
   } catch (err) {
-    await removeImage(image);
+    await discardImage(image);
     throw err;
   }
   res.status(201).json(serialize.blogPost(await post.populate("topic")));
@@ -91,10 +91,10 @@ export async function updatePost(req, res) {
   try {
     await post.save();
   } catch (err) {
-    await removeImage(newImage);
+    await discardImage(newImage);
     throw err;
   }
-  if (newImage) await removeImage(oldImage);
+  if (newImage) await discardImage(oldImage);
 
   res.json(serialize.blogPost(await post.populate("topic")));
 }
@@ -102,6 +102,6 @@ export async function updatePost(req, res) {
 export async function deletePost(req, res) {
   const post = await findPost(req.params.key);
   await post.deleteOne();
-  await removeImage(post.image);
+  await discardImage(post.image);
   res.status(204).end();
 }

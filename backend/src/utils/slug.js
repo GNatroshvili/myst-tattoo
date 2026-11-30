@@ -5,15 +5,23 @@ const georgian = {
   ღ: "gh", ყ: "q", შ: "sh", ჩ: "ch", ც: "ts", ძ: "dz", წ: "ts", ჭ: "ch", ხ: "kh", ჯ: "j", ჰ: "h",
 };
 
-/** "Nino Ink" → "nino-ink", "ნინო" → "nino". Empty when nothing usable is left. */
+/**
+ * "Nino Ink" → "nino-ink", "ნინო" → "nino", "Renée" → "renee". At most 60
+ * characters. Empty when nothing usable is left.
+ */
 export function slugify(value) {
   return value
     .toLowerCase()
     .replace(/[ა-ჰ]/g, (letter) => georgian[letter] ?? "")
+    // an accented letter is split into the plain letter and its accent, and the
+    // accent is dropped; left in, it would become a hyphen inside the word
     .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
+    .slice(0, 60)
+    // the cut may have fallen right after a word
+    .replace(/-+$/, "");
 }
 
 /**

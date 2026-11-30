@@ -116,6 +116,13 @@ export function StatsPanel({ stats, reload, explain }: PanelProps) {
   const [busy, setBusy] = useState(false);
   const [listError, setListError] = useState("");
   const full = stats.length >= STATS_MAX;
+  /**
+   * Whether a figure's form is open. There is one at a time, and opening
+   * another would drop what was typed in it, so the other figures' edit
+   * buttons wait until it is saved or cancelled. Asked of the list, not of
+   * `editing` alone: if that figure is deleted elsewhere, the buttons come back.
+   */
+  const editorOpen = stats.some((stat) => stat.id === editing);
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -210,7 +217,13 @@ export function StatsPanel({ stats, reload, explain }: PanelProps) {
               {stats.map((stat, i) => (
                 <li key={stat.id} className="border-b border-cream/12 py-4 last:border-b-0">
                   {editing === stat.id ? (
-                    <StatEditor stat={stat} onClose={() => setEditing(null)} reload={reload} explain={explain} />
+                    <StatEditor
+                      stat={stat}
+                      // closes this form only, never one opened since
+                      onClose={() => setEditing((now) => (now === stat.id ? null : now))}
+                      reload={reload}
+                      explain={explain}
+                    />
                   ) : (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                       <div className="flex min-w-0 flex-[1_1_320px] items-center gap-x-5">
@@ -245,7 +258,7 @@ export function StatsPanel({ stats, reload, explain }: PanelProps) {
                         </button>
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={busy || editorOpen}
                           onClick={() => setEditing(stat.id)}
                           className="btn btn-outline btn-sm disabled:opacity-40"
                         >

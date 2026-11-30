@@ -23,6 +23,12 @@ function whatsappNumber(value: string) {
 export const site = {
   name: "Myst Tattoo Studio",
   shortName: "Myst",
+  /**
+   * Other ways the studio's name is written and searched for: its name on
+   * Google Maps, the short form, and the Georgian spellings. Search engines
+   * are told these are the same studio (lib/seo.ts); the pages do not show them.
+   */
+  alternateNames: ["Myst Tattoo Studio Tbilisi", "MYST Tattoo", "მისტ ტატუ სტუდია", "მისტის ტატუ სტუდია"],
   /** international format, digits only, e.g. 995505052449 */
   whatsappNumber: whatsappNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || WHATSAPP_NUMBER),
   instagram: [
@@ -31,6 +37,30 @@ export const site = {
     { handle: "@myst.piercings", url: "https://instagram.com/myst.piercings" },
   ],
   timeZone: "Asia/Tbilisi",
+  /**
+   * Where the studio is and when it is open, exactly as its Google Business
+   * Profile lists them (checked on 30 November 2026). The footer shows the
+   * address, and the pages describe the studio to search engines with all of
+   * it (lib/seo.ts), so a search for the studio and the site agree. When the
+   * profile changes, change it here too. The footer shows the address, the
+   * hours and the phone number on every page: what the pages tell search
+   * engines about the studio is also there for visitors to read.
+   */
+  phone: `+${WHATSAPP_NUMBER}`,
+  /** the same number as people read it, grouped the way the profile shows it */
+  phoneDisplay: `+${WHATSAPP_NUMBER.slice(0, 3)} ${WHATSAPP_NUMBER.slice(3, 6)} ${WHATSAPP_NUMBER.slice(6, 8)} ${WHATSAPP_NUMBER.slice(8, 10)} ${WHATSAPP_NUMBER.slice(10)}`,
+  address: {
+    street: { en: "23 Akaki Shanidze St", ka: "აკაკი შანიძის ქ. 23" },
+    city: { en: "Tbilisi", ka: "თბილისი" },
+    postalCode: "0179",
+    /** ISO 3166 code */
+    country: "GE",
+  },
+  location: { lat: 41.7059591, lng: 44.7804844 },
+  /** every day of the week, on the studio's own clock */
+  hours: { opens: "12:00", closes: "21:00" },
+  /** the studio's place on Google Maps */
+  mapUrl: "https://maps.google.com/?cid=482588219411447119",
 } as const;
 
 /** Main navigation; `key` picks the label from the dictionary's `nav` section. */

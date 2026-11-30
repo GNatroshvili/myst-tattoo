@@ -65,6 +65,7 @@ export function PiercingWorks({
             order={i}
             photo={piercing.image}
             aria={`${t.modal.open}: ${piercingAlt(piercing, t, lang)}`}
+            alt={piercingAlt(piercing, t, lang)}
             title={piercing.place ? localized(piercing.place.name, lang) : ""}
             note={piercing.artist ? localized(piercing.artist.nickname, lang) : undefined}
             onOpen={() => setOpen(i)}

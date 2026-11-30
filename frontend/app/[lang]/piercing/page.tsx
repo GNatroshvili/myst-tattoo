@@ -6,21 +6,24 @@ import { CtaPanel } from "@/components/CtaPanel";
 import { EmptyNote } from "@/components/EmptyNote";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { JsonLd } from "@/components/JsonLd";
 import { Reveal } from "@/components/motion/Reveal";
 import { PageIntro } from "@/components/PageIntro";
 import { PiercingPrices } from "@/components/PiercingPrices";
 import { PiercingWorks } from "@/components/PiercingWorks";
 import { SectionDivider } from "@/components/SectionDivider";
+import { ServiceNotes } from "@/components/ServiceNotes";
 import { ArrowUpRightIcon } from "@/components/ui/Icons";
 import { getPiercings, getPiercingZones } from "@/lib/api";
 import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
 import { bookPath, displayCase, hasLocale } from "@/lib/i18n/config";
+import { breadcrumbData, pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/piercing">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const t = dictionaryFor(lang).piercing;
-  return { title: t.metaTitle, description: t.metaDescription };
+  return pageMetadata({ lang, path: "/piercing", title: t.metaTitle, description: t.metaDescription });
 }
 
 type Copy = { lang: Locale; t: Dictionary["piercing"] };
@@ -82,10 +85,18 @@ export default async function PiercingPage() {
   return (
     <div className="page-ground relative isolate min-h-dvh overflow-hidden">
       <Backdrop scope="piercing" />
+      <JsonLd
+        data={[
+          breadcrumbData(lang, [
+            { name: dict.nav.home, path: "/" },
+            { name: dict.nav.piercing, path: "/piercing" },
+          ]),
+        ]}
+      />
       <div className="container-x">
         <Header lang={lang} nav={dict.nav} common={dict.common} switcherLabel={dict.langSwitcher.aria} />
         <main>
-          <PageIntro lang={lang} eyebrow={t.eyebrow} title={t.title} subtitle={t.subtitle} />
+          <PageIntro lang={lang} eyebrow={t.eyebrow} title={t.title} subtitle={t.subtitle} lead={t.lead} />
 
           <Reveal>
             <Suspense fallback={<PricesSkeleton />}>
@@ -111,6 +122,8 @@ export default async function PiercingPage() {
               <Works lang={lang} t={t} />
             </Suspense>
           </section>
+
+          <ServiceNotes lang={lang} id="kinds" notes={t.notes} />
 
           <CtaPanel
             lang={lang}

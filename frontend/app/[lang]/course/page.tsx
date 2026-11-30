@@ -7,6 +7,8 @@ import { CourseSignup } from "@/components/CourseSignup";
 import { EmptyNote } from "@/components/EmptyNote";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { JsonLd } from "@/components/JsonLd";
+import { JumpLink } from "@/components/JumpLink";
 import { Reveal } from "@/components/motion/Reveal";
 import { StarRule } from "@/components/StarRule";
 import { ArrowRightIcon, CalendarIcon } from "@/components/ui/Icons";
@@ -14,6 +16,7 @@ import { getCourse } from "@/lib/api";
 import { paragraphs, postDay } from "@/lib/blog";
 import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
 import { bookPath, displayCase, hasLocale } from "@/lib/i18n/config";
+import { breadcrumbData, pageMetadata } from "@/lib/seo";
 import { instagramDmUrl, site } from "@/lib/site";
 import { localized, type CoursePhoto } from "@/lib/types";
 
@@ -21,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/course">):
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const t = dictionaryFor(lang).course;
-  return { title: t.metaTitle, description: t.metaDescription };
+  return pageMetadata({ lang, path: "/course", title: t.metaTitle, description: t.metaDescription });
 }
 
 type Copy = { lang: Locale; t: Dictionary["course"] };
@@ -57,22 +60,19 @@ function Photos({ photos, t }: { photos: CoursePhoto[]; t: Dictionary["course"] 
   return (
     <Reveal
       as="section"
+      // under the title, at the top of the page: it enters as the page appears
+      atOnce
       aria-label={t.photosAria}
       className="mt-10 grid grid-cols-6 gap-2.5 sm:mt-12 sm:auto-rows-[clamp(150px,19.6vw,250px)] sm:grid-cols-4 sm:gap-4"
     >
       {shown.map((photo, i) => (
-        <div
-          key={photo.id}
-          role="img"
-          aria-label={t.photoAria.replace("{number}", String(i + 1))}
-          className={`${tile} ${layout[i]}`}
-        >
+        <div key={photo.id} className={`${tile} ${layout[i]}`}>
           {/* Already sized and compressed by the backend. Even the smallest
               frame is wider than the small copy of an upright photo on a
               sharp screen, so every frame gets the photo itself. */}
           <Image
             src={photo.full}
-            alt=""
+            alt={t.photoAria.replace("{number}", String(i + 1))}
             fill
             unoptimized
             preload={i === 0}
@@ -107,7 +107,7 @@ async function CourseContent({ lang, t }: Copy) {
   if (!course) {
     return (
       <>
-        <Intro lang={lang} t={t} title={t.metaTitle} />
+        <Intro lang={lang} t={t} title={t.title} />
         <EmptyNote lang={lang} title={t.emptyTitle} text={t.emptyText} className="mt-12">
           <Link href={bookPath(lang)} className="btn btn-outline-gold mt-2">
             {t.emptyCta} <ArrowRightIcon className="h-3 w-[18px]" />
@@ -140,10 +140,10 @@ async function CourseContent({ lang, t }: Copy) {
       <Reveal className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-6 pt-10 sm:pt-14 lg:grid-cols-[260px_minmax(0,720px)] lg:pl-5">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 lg:flex-col lg:items-start lg:justify-start lg:pt-1.5">
           <h2 className="caps label-caps text-gold">{displayCase(t.about, lang)}</h2>
-          <a href="#signup" className="btn btn-outline-gold btn-sm">
+          <JumpLink href="#signup" className="btn btn-outline-gold btn-sm">
             {t.signup.titleLine1} {t.signup.titleLine2}
             <ArrowRightIcon className="h-3 w-[18px] rotate-90" />
-          </a>
+          </JumpLink>
         </div>
 
         <article className="min-w-0 max-w-[720px]">
@@ -195,6 +195,14 @@ export default async function CoursePage() {
   return (
     <div className="page-ground relative isolate min-h-dvh overflow-hidden">
       <Backdrop scope="course" />
+      <JsonLd
+        data={[
+          breadcrumbData(lang, [
+            { name: dict.nav.home, path: "/" },
+            { name: dict.nav.course, path: "/course" },
+          ]),
+        ]}
+      />
       <div className="container-x">
         <Header lang={lang} nav={dict.nav} common={dict.common} switcherLabel={dict.langSwitcher.aria} />
         <main>

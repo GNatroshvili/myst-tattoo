@@ -1,7 +1,7 @@
 import { Style } from "../models/Style.js";
 import { Tattoo } from "../models/Tattoo.js";
 import { badRequest, flag, isId, notFound } from "../utils/http.js";
-import { removeImage, saveImage } from "../utils/images.js";
+import { discardImage, saveImage } from "../utils/images.js";
 import { readArtist } from "../utils/refs.js";
 import * as serialize from "../utils/serialize.js";
 
@@ -43,7 +43,7 @@ export async function createTattoo(req, res) {
   try {
     tattoo = await Tattoo.create({ image, style, artist, featured });
   } catch (err) {
-    await removeImage(image);
+    await discardImage(image);
     throw err;
   }
   res.status(201).json(serialize.tattoo(await populated(Tattoo.findById(tattoo._id))));
@@ -64,10 +64,10 @@ export async function updateTattoo(req, res) {
   try {
     await tattoo.save();
   } catch (err) {
-    await removeImage(newImage);
+    await discardImage(newImage);
     throw err;
   }
-  if (newImage) await removeImage(oldImage);
+  if (newImage) await discardImage(oldImage);
 
   res.json(serialize.tattoo(await populated(Tattoo.findById(tattoo._id))));
 }
@@ -75,6 +75,6 @@ export async function updateTattoo(req, res) {
 export async function deleteTattoo(req, res) {
   const tattoo = await findTattoo(req.params.id);
   await tattoo.deleteOne();
-  await removeImage(tattoo.image);
+  await discardImage(tattoo.image);
   res.status(204).end();
 }

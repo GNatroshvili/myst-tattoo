@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { connectDB, disconnectDB } from "../config/db.js";
 import { env } from "../config/env.js";
-import { Artist } from "../models/Artist.js";
+import { Artist, artistSlugTaken } from "../models/Artist.js";
 import { Piercing } from "../models/Piercing.js";
 import { PiercingPlace } from "../models/PiercingPlace.js";
 import { PiercingZone } from "../models/PiercingZone.js";
@@ -271,7 +271,7 @@ for (const [index, artist] of ARTISTS.entries()) {
   }
   const doc = await Artist.create({
     nickname: artist.name,
-    slug: await uniqueSlug(artist.name.en, (slug) => Artist.exists({ slug })),
+    slug: await uniqueSlug(artist.name.en, (slug) => artistSlugTaken(slug)),
     styles: artist.styles.map((name) => styles.get(name)._id),
     bio: artist.bio,
     instagramUrl: artist.instagram,

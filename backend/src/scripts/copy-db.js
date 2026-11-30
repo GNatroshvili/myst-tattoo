@@ -24,10 +24,11 @@ if (from === to) {
 const source = await mongoose.createConnection(from, { serverSelectionTimeoutMS: 5000 }).asPromise();
 const target = await mongoose.createConnection(to, { serverSelectionTimeoutMS: 10000 }).asPromise();
 
-// sign-in attempts are short-lived bookkeeping, not site data
+// Sign-in attempts are short-lived bookkeeping, not site data. "meta" holds
+// each database's own note of which version its data is in (utils/upgrade.js).
 const names = (await source.db.listCollections().toArray())
   .map((collection) => collection.name)
-  .filter((name) => !name.startsWith("system.") && name !== "loginattempts");
+  .filter((name) => !name.startsWith("system.") && name !== "loginattempts" && name !== "meta");
 
 const taken = [];
 for (const name of names) {
@@ -44,5 +45,9 @@ for (const name of names) {
   if (docs.length > 0) await target.db.collection(name).insertMany(docs);
   console.log(`[copy] ${name}: ${docs.length}`);
 }
+// A server that started against the new database while it was still empty
+// will have noted there that its data is up to date. The copied records may be
+// older than that: with the note gone, the next start checks them.
+await target.db.collection("meta").deleteOne({ _id: "schema" });
 console.log(`[copy] done: ${source.name} -> ${target.host}/${target.name}`);
 await Promise.all([source.close(), target.close()]);

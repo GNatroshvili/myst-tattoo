@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { getArtists, getBlogPosts, getPiercings, getTattoos } from "@/lib/api";
+import { getSitemapLists } from "@/lib/api";
 import { defaultLocale, localePath, locales, type Locale } from "@/lib/i18n/config";
 import { siteOrigin } from "@/lib/site-url";
 import type { Photo } from "@/lib/types";
@@ -11,7 +11,9 @@ import type { Photo } from "@/lib/types";
  * The pages that are always there, then one profile per artist and one page
  * per blog article, read from the backend each time the sitemap is asked for,
  * so what the admin panel adds is listed straight away. If the backend cannot
- * be reached those are missing until the next time; the rest is still listed.
+ * be reached there is no sitemap that time (the answer is an error): a
+ * crawler keeps the one it had and asks again, where a sitemap without the
+ * artists and the articles would tell it they are gone.
  *
  * Each address names its counterpart in the other language, and the photos
  * its page shows, which is how they are found in image search.
@@ -59,12 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   };
 
-  const [artists, tattoos, piercings, posts] = await Promise.all([
-    getArtists(),
-    getTattoos(),
-    getPiercings(),
-    getBlogPosts(),
-  ]);
+  const { artists, tattoos, piercings, posts } = await getSitemapLists();
 
   const gallery: Record<string, string[]> = {
     "/tattoos": photos(tattoos.map((tattoo) => tattoo.image)),

@@ -44,3 +44,19 @@ export async function removeImage(image) {
   if (!image) return;
   await removeFiles([image.full, image.thumb].filter(Boolean));
 }
+
+/**
+ * Deletes the files of a photo that no record points at (any more), for when
+ * the request's outcome is already decided: the change is saved, or it failed
+ * for a reason of its own. If storage cannot delete them, that is written to
+ * the log and they stay behind; it must not turn a saved change into an
+ * error, or hide the error that is being reported.
+ */
+export async function discardImage(image) {
+  try {
+    await removeImage(image);
+  } catch (err) {
+    const files = [image.full, image.thumb].filter(Boolean).join(", ");
+    console.error(`[photos] a photo's files could not all be deleted (${files}): ${err.message}`);
+  }
+}

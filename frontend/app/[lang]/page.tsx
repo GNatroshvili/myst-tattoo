@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Backdrop } from "@/components/Backdrop";
 import { Faq } from "@/components/Faq";
 import { FeaturedWorks } from "@/components/FeaturedWorks";
@@ -8,8 +9,19 @@ import { Hero } from "@/components/Hero";
 import { IdeaSection } from "@/components/IdeaSection";
 import { QuickLinks } from "@/components/QuickLinks";
 import { StudioReviews } from "@/components/StudioReviews";
+import { StudioServices } from "@/components/StudioServices";
 import { StudioStats } from "@/components/StudioStats";
-import { getDictionary } from "@/lib/i18n";
+import { dictionaryFor, getDictionary } from "@/lib/i18n";
+import { hasLocale } from "@/lib/i18n/config";
+import { pageMetadata } from "@/lib/seo";
+
+/** The home page carries the site's own title, as it is, without the studio's name added after it. */
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!hasLocale(lang)) return {};
+  const { meta } = dictionaryFor(lang);
+  return pageMetadata({ lang, path: "/", title: meta.title, description: meta.description, absoluteTitle: true });
+}
 
 export default async function HomePage() {
   const { lang, dict } = await getDictionary();
@@ -23,6 +35,7 @@ export default async function HomePage() {
           <Hero lang={lang} dict={dict} />
           <QuickLinks lang={lang} t={dict.quickLinks} />
           <StudioStats lang={lang} dict={dict} />
+          <StudioServices lang={lang} dict={dict} />
           <FeaturedWorks lang={lang} dict={dict} />
           <GiftVouchers lang={lang} t={dict.vouchers} />
           <StudioReviews lang={lang} dict={dict} />

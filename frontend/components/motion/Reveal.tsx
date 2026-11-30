@@ -22,6 +22,14 @@ type Props = {
   as?: keyof typeof tags;
   /** seconds to wait after coming into view: neighbours given 0, 0.08, 0.16… arrive one after another */
   delay?: number;
+  /**
+   * For what the top of a page shows: it enters as soon as the page appears,
+   * with the CSS animation the page's heading uses (`.enter`), instead of
+   * waiting for the page's scripts to notice it is in view. A photo there is
+   * the largest thing on the screen, and a visitor on a slow phone should not
+   * look at an empty space until the scripts have loaded.
+   */
+  atOnce?: boolean;
   className?: string;
   children: ReactNode;
   id?: string;
@@ -42,7 +50,19 @@ type Props = {
  * In the page as the server sends it the part is already there, transparent;
  * without JavaScript a rule in the layout shows every `data-reveal` at once.
  */
-export function Reveal({ as = "div", delay = 0, children, ...rest }: Props) {
+export function Reveal({ as = "div", delay = 0, atOnce = false, children, className, ...rest }: Props) {
+  if (atOnce) {
+    const Plain = as;
+    return (
+      <Plain
+        className={className ? `enter ${className}` : "enter"}
+        style={delay ? { animationDelay: `${delay}s` } : undefined}
+        {...rest}
+      >
+        {children}
+      </Plain>
+    );
+  }
   const Tag = tags[as] as typeof m.div;
   return (
     <Tag
@@ -51,6 +71,7 @@ export function Reveal({ as = "div", delay = 0, children, ...rest }: Props) {
       whileInView={shown}
       viewport={viewport}
       transition={{ duration: 0.7, ease: EASE, delay }}
+      className={className}
       {...rest}
     >
       {children}

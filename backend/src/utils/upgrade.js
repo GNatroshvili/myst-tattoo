@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { Artist } from "../models/Artist.js";
 import { Piercing } from "../models/Piercing.js";
 import { PiercingPlace } from "../models/PiercingPlace.js";
@@ -6,8 +7,33 @@ import { Tattoo } from "../models/Tattoo.js";
 import { removeImage } from "./images.js";
 
 /**
- * Brings records saved by earlier versions of the server up to date. It runs
- * on every start and does nothing once the data is in today's shape.
+ * Which shape of the data this code works with. Raise it by one whenever a
+ * step is added to `upgradeData`, or the indexes of a model it syncs (see the
+ * end of it) change: a server that finds a lower number in the database, or
+ * none, goes through the whole upgrade again. A higher one was noted by a newer
+ * server (a deployment rolled back, say): its data is left as that one made it.
+ */
+const DATA_VERSION = 1;
+
+/**
+ * Where the database notes which version its data is in: the one document
+ * `{ _id: "schema", version }` of the "meta" collection. (`npm run db:copy`
+ * removes it from a database it has filled, see scripts/copy-db.js.)
+ */
+const versionNote = () => mongoose.connection.collection("meta");
+
+/**
+ * Brings records saved by earlier versions of the server up to date. A server
+ * asks the database once, when it starts, which version its data is in, and
+ * does this work only when that is older than DATA_VERSION; the work itself changes
+ * nothing that is already in today's shape, so it is safe to do twice, also by
+ * two servers starting at the same moment. The version is noted only after
+ * everything went through: a start that fails half-way leaves the next one to
+ * try again.
+ *
+ * Records put into the database by hand (a backup restored into it) are not
+ * looked at while the note says they are current. Delete the note, and the
+ * next start checks them.
  *
  * Today one record serves both sites: an artist's nickname and bio, and the
  * names and notes of piercing zones and places, are kept in both languages.
@@ -22,6 +48,9 @@ import { removeImage } from "./images.js";
  *   person: they are joined into one, with both sets of works.
  */
 export async function upgradeData() {
+  const note = await versionNote().findOne({ _id: "schema" });
+  if (typeof note?.version === "number" && note.version >= DATA_VERSION) return;
+
   const artists = Artist.collection;
   let changed = 0;
 
@@ -49,8 +78,11 @@ export async function upgradeData() {
       const language = other.lang === "en" ? "en" : "ka";
       const set = { [`nickname.${language}`]: other.nickname[language] };
       if (other.bio?.[language]) set[`bio.${language}`] = other.bio[language];
+      // `keep` may have taken this photo over already, in a start that was cut
+      // short before `other` was deleted or in one running at the same moment:
+      // both records then point at the same files, and those must stay.
       if (!keep.photo && other.photo) set.photo = other.photo;
-      else await removeImage(other.photo);
+      else if (other.photo && other.photo.full !== keep.photo?.full) await removeImage(other.photo);
       await artists.updateOne({ _id: keep._id }, { $set: set });
       await Tattoo.collection.updateMany({ artist: other._id }, { $set: { artist: keep._id } });
       await Piercing.collection.updateMany({ artist: other._id }, { $set: { artist: keep._id } });
@@ -81,5 +113,7 @@ export async function upgradeData() {
     await model.syncIndexes();
   }
 
+  // everything went through: later starts have nothing to do
+  await versionNote().updateOne({ _id: "schema" }, { $set: { version: DATA_VERSION } }, { upsert: true });
   if (changed > 0) console.log(`[db] brought ${changed} older record(s) up to date`);
 }

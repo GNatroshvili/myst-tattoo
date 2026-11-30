@@ -20,16 +20,24 @@ type FormProps = Pick<PanelProps, "reload" | "explain"> & {
   /** how the last save went; the panel keeps it while the form is filled in afresh */
   outcome: Outcome | null;
   onOutcome: (outcome: Outcome | null) => void;
+  /**
+   * Saving, or going back to the standard text, is under way. The panel keeps
+   * this for both, so that while one of the two runs the other's button is
+   * off as well.
+   */
+  busy: boolean;
+  /** it is the saving that is under way; the form says when it starts and ends */
+  saving: boolean;
+  onSaving: (saving: boolean) => void;
 };
 
 /**
  * The policy's text in Georgian and in English. While nothing is saved the
  * boxes hold the standard text, so there is something to edit from.
  */
-function PrivacyForm({ privacy, reload, explain, outcome, onOutcome }: FormProps) {
+function PrivacyForm({ privacy, reload, explain, outcome, onOutcome, busy, saving, onSaving }: FormProps) {
   const [bodyKa, setBodyKa] = useState(privacy ? privacy.body.ka : standardPolicy.ka);
   const [bodyEn, setBodyEn] = useState(privacy ? privacy.body.en : standardPolicy.en);
-  const [busy, setBusy] = useState(false);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -37,7 +45,7 @@ function PrivacyForm({ privacy, reload, explain, outcome, onOutcome }: FormProps
       onOutcome({ kind: "error", text: "პოლიტიკის ტექსტი ერთ ენაზე მაინც დაწერე." });
       return;
     }
-    setBusy(true);
+    onSaving(true);
     onOutcome(null);
     try {
       await api<PrivacyPolicy>("/privacy", json("PUT", { body: { ka: bodyKa, en: bodyEn } }));
@@ -45,8 +53,11 @@ function PrivacyForm({ privacy, reload, explain, outcome, onOutcome }: FormProps
       onOutcome({ kind: "ok", text: "ტექსტი შენახულია და ჩანს საიტის ორივე ენაზე." });
     } catch (err) {
       onOutcome({ kind: "error", text: explain(err) });
+    } finally {
+      // The flag is the panel's, so this lands even when the re-read above
+      // has replaced this form with one filled in afresh.
+      onSaving(false);
     }
-    setBusy(false);
   }
 
   return (
@@ -84,7 +95,7 @@ function PrivacyForm({ privacy, reload, explain, outcome, onOutcome }: FormProps
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={busy} className="btn btn-gold disabled:opacity-60">
-          {busy ? "ინახება…" : "შენახვა"}
+          {saving ? "ინახება…" : "შენახვა"}
         </button>
       </div>
     </form>
@@ -100,10 +111,15 @@ export function PrivacyPanel({ privacy, reload, explain }: PanelProps) {
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<Outcome | null>(null);
-  const [busy, setBusy] = useState(false);
+  /**
+   * What is under way: saving (the form below) or going back to the standard
+   * text. One state for both, so that neither can be started while the other
+   * runs; whichever answered last would otherwise decide what the site shows.
+   */
+  const [running, setRunning] = useState<"save" | "restore" | null>(null);
 
   async function restore() {
-    setBusy(true);
+    setRunning("restore");
     setError("");
     setDone("");
     setSaved(null);
@@ -114,7 +130,7 @@ export function PrivacyPanel({ privacy, reload, explain }: PanelProps) {
     } catch (err) {
       setError(explain(err));
     }
-    setBusy(false);
+    setRunning(null);
   }
 
   return (
@@ -126,7 +142,11 @@ export function PrivacyPanel({ privacy, reload, explain }: PanelProps) {
             გვერდის ნახვა
           </Link>
           {privacy && (
-            <ConfirmDelete disabled={busy} onConfirm={() => void restore()} label="სტანდარტული ტექსტის დაბრუნება" />
+            <ConfirmDelete
+              disabled={running !== null}
+              onConfirm={() => void restore()}
+              label="სტანდარტული ტექსტის დაბრუნება"
+            />
           )}
         </div>
       </div>
@@ -155,6 +175,9 @@ export function PrivacyPanel({ privacy, reload, explain }: PanelProps) {
           setDone("");
           setSaved(outcome);
         }}
+        busy={running !== null}
+        saving={running === "save"}
+        onSaving={(saving) => setRunning(saving ? "save" : null)}
       />
     </Card>
   );

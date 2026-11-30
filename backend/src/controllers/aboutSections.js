@@ -1,6 +1,6 @@
 import { AboutSection, BODY_MAX, TITLE_MAX } from "../models/AboutSection.js";
 import { badRequest, isId, notFound, text } from "../utils/http.js";
-import { removeImage, saveImage } from "../utils/images.js";
+import { discardImage, saveImage } from "../utils/images.js";
 import * as serialize from "../utils/serialize.js";
 
 /**
@@ -46,7 +46,7 @@ export async function createSection(req, res) {
     const last = await AboutSection.findOne().sort({ position: -1 }).select("position");
     section = await AboutSection.create({ title, body, image, position: (last?.position ?? 0) + 1 });
   } catch (err) {
-    await removeImage(image);
+    await discardImage(image);
     throw err;
   }
   res.status(201).json(serialize.aboutSection(section));
@@ -68,10 +68,10 @@ export async function updateSection(req, res) {
   try {
     await section.save();
   } catch (err) {
-    await removeImage(newImage);
+    await discardImage(newImage);
     throw err;
   }
-  if (newImage) await removeImage(oldImage);
+  if (newImage) await discardImage(oldImage);
 
   res.json(serialize.aboutSection(section));
 }
@@ -79,7 +79,7 @@ export async function updateSection(req, res) {
 export async function deleteSection(req, res) {
   const section = await findSection(req.params.id);
   await section.deleteOne();
-  await removeImage(section.image);
+  await discardImage(section.image);
   res.status(204).end();
 }
 

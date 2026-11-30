@@ -26,6 +26,14 @@ type FormProps = Pick<PanelProps, "reload" | "explain"> & {
   /** how the last save went, shown above the button; the panel keeps it while the form is filled in afresh */
   outcome: Outcome | null;
   onOutcome: (outcome: Outcome | null) => void;
+  /**
+   * Saving or deleting is under way. The panel keeps this for both, so that
+   * while one of the two runs the other's button is off as well.
+   */
+  busy: boolean;
+  /** it is the saving that is under way; the form says when it starts and ends */
+  saving: boolean;
+  onSaving: (saving: boolean) => void;
 };
 
 type Outcome = { kind: "error" | "ok"; text: string };
@@ -36,7 +44,7 @@ type Outcome = { kind: "error" | "ok"; text: string };
  * at least one of them, and the photos are shared. The date is not a field:
  * it is the moment the course is first saved.
  */
-function CourseForm({ course, reload, explain, outcome, onOutcome }: FormProps) {
+function CourseForm({ course, reload, explain, outcome, onOutcome, busy, saving, onSaving }: FormProps) {
   const [titleKa, setTitleKa] = useState(course?.title.ka ?? "");
   const [titleEn, setTitleEn] = useState(course?.title.en ?? "");
   const [bodyKa, setBodyKa] = useState(course?.body.ka ?? "");
@@ -44,7 +52,8 @@ function CourseForm({ course, reload, explain, outcome, onOutcome }: FormProps) 
   const [items, setItems] = useState<Item[]>(() =>
     (course?.photos ?? []).map((photo) => ({ key: photo.id, saved: photo }))
   );
-  const [busy, setBusy] = useState(false);
+  /** the last pick, when it held more photos than there was room for: how many were picked and how many of them joined */
+  const [overflow, setOverflow] = useState<{ picked: number; added: number } | null>(null);
   const room = PHOTOS_MAX - items.length;
 
   // The previews of picked photos are temporary addresses: given back when the form goes away.
@@ -54,16 +63,16 @@ function CourseForm({ course, reload, explain, outcome, onOutcome }: FormProps) 
     return () => made.forEach((address) => URL.revokeObjectURL(address));
   }, []);
 
-  /** Picked files join the end of the row, as many as there is room for. */
+  /** Picked files join the end of the row, as many as there is room for; the rest are left out, and said to be. */
   function pick(files: FileList | null) {
-    const added = Array.from(files ?? [])
-      .slice(0, room)
-      .map((file) => {
-        const preview = URL.createObjectURL(file);
-        previews.current.add(preview);
-        return { key: preview, file, preview };
-      });
+    const picked = Array.from(files ?? []);
+    const added = picked.slice(0, room).map((file) => {
+      const preview = URL.createObjectURL(file);
+      previews.current.add(preview);
+      return { key: preview, file, preview };
+    });
     setItems((list) => [...list, ...added]);
+    setOverflow(picked.length > added.length ? { picked: picked.length, added: added.length } : null);
   }
 
   /** Swaps a photo with its neighbour: `by` is -1 for earlier, 1 for later. */
@@ -81,8 +90,9 @@ function CourseForm({ course, reload, explain, outcome, onOutcome }: FormProps) 
       onOutcome({ kind: "error", text: "კურსის ტექსტი ერთ ენაზე მაინც დაწერე." });
       return;
     }
-    setBusy(true);
+    onSaving(true);
     onOutcome(null);
+    setOverflow(null);
 
     try {
       // 1. the title and text, and which of the photos it already has stay
@@ -128,8 +138,11 @@ function CourseForm({ course, reload, explain, outcome, onOutcome }: FormProps) 
       const text = explain(err);
       await reload();
       onOutcome({ kind: "error", text });
+    } finally {
+      // The flag is the panel's, so this lands even when the re-read above
+      // has replaced this form with one filled in afresh.
+      onSaving(false);
     }
-    setBusy(false);
   }
 
   return (
@@ -230,7 +243,10 @@ function CourseForm({ course, reload, explain, outcome, onOutcome }: FormProps) 
                     type="button"
                     aria-label={`ფოტო ${i + 1}: მოშორება`}
                     disabled={busy}
-                    onClick={() => setItems((list) => list.filter((other) => other.key !== item.key))}
+                    onClick={() => {
+                      setItems((list) => list.filter((other) => other.key !== item.key));
+                      setOverflow(null);
+                    }}
                     className="btn h-9 flex-1 border border-[#e0707a]/55 px-0 text-[13.5px] text-[#f5b3b9] hover:border-[#e0707a] hover:bg-[#e0707a]/10"
                   >
                     მოშორება
@@ -253,6 +269,13 @@ function CourseForm({ course, reload, explain, outcome, onOutcome }: FormProps) 
             className="field px-3.5 py-2.5 file:mr-3.5 file:rounded-full file:border-0 file:bg-raised file:px-4 file:py-1.5 file:text-cream sm:max-w-[420px]"
           />
         )}
+        {/* outside the picker's own block: a pick that fills the row takes the picker away */}
+        {overflow && (
+          <Notice kind="error">
+            არჩეული {overflow.picked} ფოტოდან მხოლოდ {overflow.added} დაემატა: კურსს მაქსიმუმ {PHOTOS_MAX} ფოტო
+            შეიძლება ჰქონდეს. დანარჩენი {overflow.picked - overflow.added} არ დამატებულა.
+          </Notice>
+        )}
         <Hint className="mt-2">
           JPEG, PNG, WebP ან AVIF, სულ {PHOTOS_MAX}-მდე; 3–4 ფოტო საუკეთესოდ ჩანს. პირველი ფოტო („მთავარი“)
           გვერდზე ყველაზე დიდია; რიგს ისრებით ცვლი. ჩარჩოები ფოტოს კიდეებს ჭრის, ამიტომ მთავარი საგანი
@@ -264,7 +287,7 @@ function CourseForm({ course, reload, explain, outcome, onOutcome }: FormProps) 
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={busy} className="btn btn-gold disabled:opacity-60">
-          {busy ? "ინახება…" : course ? "შენახვა" : "კურსის გამოქვეყნება"}
+          {saving ? "ინახება…" : course ? "შენახვა" : "კურსის გამოქვეყნება"}
         </button>
       </div>
     </form>
@@ -277,10 +300,15 @@ export function CoursePanel({ course, reload, explain }: PanelProps) {
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<Outcome | null>(null);
-  const [busy, setBusy] = useState(false);
+  /**
+   * What is under way: saving (the form below) or deleting. One state for
+   * both, so that neither can be started while the other runs: a delete in
+   * the middle of a save's photo uploads, or a save over a delete.
+   */
+  const [running, setRunning] = useState<"save" | "delete" | null>(null);
 
   async function remove() {
-    setBusy(true);
+    setRunning("delete");
     setError("");
     setDone("");
     setSaved(null);
@@ -291,7 +319,7 @@ export function CoursePanel({ course, reload, explain }: PanelProps) {
     } catch (err) {
       setError(explain(err));
     }
-    setBusy(false);
+    setRunning(null);
   }
 
   return (
@@ -302,7 +330,9 @@ export function CoursePanel({ course, reload, explain }: PanelProps) {
           <Link href="/ka/course" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
             გვერდის ნახვა
           </Link>
-          {course && <ConfirmDelete disabled={busy} onConfirm={() => void remove()} label="კურსის წაშლა" />}
+          {course && (
+            <ConfirmDelete disabled={running !== null} onConfirm={() => void remove()} label="კურსის წაშლა" />
+          )}
         </div>
       </div>
       <Hint className="mt-2">
@@ -329,6 +359,9 @@ export function CoursePanel({ course, reload, explain }: PanelProps) {
           setDone("");
           setSaved(outcome);
         }}
+        busy={running !== null}
+        saving={running === "save"}
+        onSaving={(saving) => setRunning(saving ? "save" : null)}
       />
     </Card>
   );

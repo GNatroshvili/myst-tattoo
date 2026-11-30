@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { Artist, ArtistBrief, Photo } from "@/lib/types";
 import { PersonIcon } from "../ui/Icons";
 import type { PanelProps } from "./AdminApp";
-import { api, form } from "./api";
+import { ApiError, api, form } from "./api";
 import { shrinkPhoto } from "./shrink";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Thumb, usePreview } from "./ui";
 
@@ -17,6 +17,46 @@ const chip = (on: boolean) =>
 
 /** One tattoo or piercing as the picker shows it. */
 type Work = { id: string; image: Photo; caption: string; artist: ArtistBrief | null };
+
+/**
+ * What the person changed in a picker: the works they ticked and the ones
+ * they unticked. Only the changes are kept, not the whole set of ticks, so
+ * the picker can follow the list as it is now (see `ticksIn`).
+ */
+type Picks = { ticked: ReadonlySet<string>; unticked: ReadonlySet<string> };
+
+const noPicks: Picks = { ticked: new Set(), unticked: new Set() };
+
+/** Flips one work: unticks it if it is `on` now, ticks it if it is not. */
+function flip(picks: Picks, id: string, on: boolean): Picks {
+  const ticked = new Set(picks.ticked);
+  const unticked = new Set(picks.unticked);
+  (on ? ticked : unticked).delete(id);
+  (on ? unticked : ticked).add(id);
+  return { ticked, unticked };
+}
+
+/**
+ * The works ticked in a picker: the ones the list attaches to the artist
+ * now, with the person's own changes on top. Following the list matters,
+ * because the form stays open while other sections are used: a photo
+ * uploaded for this artist meanwhile is ticked here too, and a deleted one
+ * is simply gone.
+ *
+ * `changed` says whether the ticks differ from what the list has. The backend
+ * makes a list it is sent the artist's exact set, so the list is sent only
+ * then: left out, the artist's works stay as they are, including any that
+ * were attached somewhere this panel has not read yet.
+ */
+function ticksIn(works: Work[], artistId: string | undefined, picks: Picks) {
+  const attached = (work: Work) => artistId !== undefined && work.artist?.id === artistId;
+  const picked = new Set(
+    works
+      .filter((work) => (attached(work) || picks.ticked.has(work.id)) && !picks.unticked.has(work.id))
+      .map((work) => work.id)
+  );
+  return { picked, changed: works.some((work) => attached(work) !== picked.has(work.id)) };
+}
 
 /**
  * A grid of photos to tick: the works that belong to the artist being edited.
@@ -92,7 +132,12 @@ type FormProps = Pick<PanelProps, "styles" | "tattoos" | "piercings" | "reload" 
  * (styles, Instagram, photo, tattoos, piercings) is shared. A tattoo artist
  * gets tattoos, a piercer gets piercings; both are the same kind of artist.
  */
-function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDone, onCancel }: FormProps) {
+function ArtistForm({ artist: opened, styles, tattoos, piercings, reload, explain, onDone, onCancel }: FormProps) {
+  // The record the form was opened for, kept for as long as the form lives.
+  // If the artist is deleted elsewhere and the list is re-read under the open
+  // form, the form must not turn into "new artist" and add the record again:
+  // it still saves to the same artist, and is told that the artist is gone.
+  const [artist] = useState(opened);
   const [nicknameKa, setNicknameKa] = useState(artist?.nickname.ka ?? "");
   const [nicknameEn, setNicknameEn] = useState(artist?.nickname.en ?? "");
   const [picked, setPicked] = useState(() => new Set(artist?.styles.map((style) => style.id)));
@@ -101,14 +146,9 @@ function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDon
   const [instagram, setInstagram] = useState(artist?.instagramUrl ?? "");
   const [photo, setPhoto] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
-  /** ids of the tattoos attached to this artist */
-  const [attached, setAttached] = useState(
-    () => new Set(artist ? tattoos.filter((t) => t.artist?.id === artist.id).map((t) => t.id) : [])
-  );
-  /** ids of the piercings attached to this artist */
-  const [pierced, setPierced] = useState(
-    () => new Set(artist ? piercings.filter((p) => p.artist?.id === artist.id).map((p) => p.id) : [])
-  );
+  /** what the person ticked and unticked among the tattoos, and among the piercings */
+  const [tattooPicks, setTattooPicks] = useState(noPicks);
+  const [piercingPicks, setPiercingPicks] = useState(noPicks);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const preview = usePreview(photo);
@@ -125,6 +165,9 @@ function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDon
     caption: piercing.place?.name.ka ?? "პირსინგი",
     artist: piercing.artist,
   }));
+  /** the tattoos and the piercings ticked for this artist, as the lists are now */
+  const attached = ticksIn(tattooWorks, artist?.id, tattooPicks);
+  const pierced = ticksIn(piercingWorks, artist?.id, piercingPicks);
 
   const toggle = (set: Set<string>, id: string) => {
     const next = new Set(set);
@@ -140,12 +183,14 @@ function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDon
     const body = new FormData();
     body.set("nicknameKa", nicknameKa);
     body.set("nicknameEn", nicknameEn);
-    body.set("styles", JSON.stringify([...picked]));
+    // only styles that still exist: one deleted in "styles" while this form was open would be refused
+    body.set("styles", JSON.stringify(styles.filter((style) => picked.has(style.id)).map((style) => style.id)));
     body.set("bioKa", bioKa);
     body.set("bioEn", bioEn);
     body.set("instagramUrl", instagram);
-    body.set("tattoos", JSON.stringify([...attached]));
-    body.set("piercings", JSON.stringify([...pierced]));
+    // for a new artist always; for an existing one only when changed here (see `ticksIn`)
+    if (!artist || attached.changed) body.set("tattoos", JSON.stringify([...attached.picked]));
+    if (!artist || pierced.changed) body.set("piercings", JSON.stringify([...pierced.picked]));
     if (!photo && removePhoto) body.set("removePhoto", "true");
 
     try {
@@ -154,7 +199,13 @@ function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDon
       await reload();
       onDone(artist ? "ცვლილებები შენახულია." : "არტისტი დაემატა და ჩანს საიტის ორივე ენაზე.");
     } catch (err) {
-      setError(explain(err));
+      // "not found" for the artist being edited: deleted somewhere else while the form was open
+      const gone = artist !== null && err instanceof ApiError && err.status === 404;
+      setError(
+        gone
+          ? "ეს არტისტი აღარ არსებობს: სხვაგან წაიშალა. რაც აქ ჩაწერე, თუ გჭირდება, დააკოპირე და ფორმა დახურე."
+          : explain(err)
+      );
       setBusy(false);
     }
   }
@@ -298,7 +349,7 @@ function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDon
 
         <div>
           <span id="artist-tattoos" className="field-label mb-1.5">
-            ამ არტისტის ტატუები ({attached.size})
+            ამ არტისტის ტატუები ({attached.picked.size})
           </span>
           <Hint className="mb-3">
             მონიშნე ტატუები, რომლებიც ამ არტისტმა შეასრულა — ისინი მის გვერდზე გამოჩნდება. ახალი ფოტოს
@@ -310,8 +361,8 @@ function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDon
             <WorkPicker
               labelledBy="artist-tattoos"
               works={tattooWorks}
-              picked={attached}
-              onToggle={(id) => setAttached((set) => toggle(set, id))}
+              picked={attached.picked}
+              onToggle={(id) => setTattooPicks((picks) => flip(picks, id, attached.picked.has(id)))}
               artistId={artist?.id}
             />
           )}
@@ -319,7 +370,7 @@ function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDon
 
         <div>
           <span id="artist-piercings" className="field-label mb-1.5">
-            ამ არტისტის პირსინგები ({pierced.size})
+            ამ არტისტის პირსინგები ({pierced.picked.size})
           </span>
           <Hint className="mb-3">
             თუ არტისტი პირსინგს აკეთებს, მონიშნე მისი შესრულებული პირსინგები — ისინი მის გვერდზე
@@ -332,8 +383,8 @@ function ArtistForm({ artist, styles, tattoos, piercings, reload, explain, onDon
             <WorkPicker
               labelledBy="artist-piercings"
               works={piercingWorks}
-              picked={pierced}
-              onToggle={(id) => setPierced((set) => toggle(set, id))}
+              picked={pierced.picked}
+              onToggle={(id) => setPiercingPicks((picks) => flip(picks, id, pierced.picked.has(id)))}
               artistId={artist?.id}
             />
           )}
@@ -458,7 +509,15 @@ export function ArtistsPanel({ artists, styles, tattoos, piercings, reload, expl
                 >
                   გვერდი
                 </Link>
-                <button type="button" onClick={() => setEditing(artist.id)} className="btn btn-outline btn-sm">
+                {/* Not while a delete is running: the list is re-read when it
+                    ends, and a form opened for the artist being deleted would
+                    be left without its record. */}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setEditing(artist.id)}
+                  className="btn btn-outline btn-sm disabled:opacity-40"
+                >
                   რედაქტირება
                 </button>
                 <ConfirmDelete disabled={busy} onConfirm={() => void remove(artist)} />

@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { ArrowLeftIcon } from "@/components/ui/Icons";
 import { dictionaryFor, getDictionary } from "@/lib/i18n";
 import { bookServices, hasLocale, localePath, type BookPreset } from "@/lib/i18n/config";
+import { pageMetadata } from "@/lib/seo";
 
 /**
  * The booking page: the home page's "Tell us your idea" form on a page of its
@@ -23,11 +24,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/book">): P
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const dict = dictionaryFor(lang);
-  return {
+  return pageMetadata({
+    lang,
+    path: "/book",
     title: dict.book.metaTitle,
     description: dict.idea.lead,
-    robots: { index: false, follow: false },
-  };
+    hidden: true,
+  });
 }
 
 export default async function BookPage({ searchParams }: PageProps<"/[lang]/book">) {

@@ -3,6 +3,8 @@ import cors from "cors";
 import mongoose from "mongoose";
 import { dbProblem, ready } from "./config/db.js";
 import { env } from "./config/env.js";
+import { BODY_MAX as COURSE_TEXT_MAX } from "./models/Course.js";
+import { BODY_MAX as PRIVACY_TEXT_MAX } from "./models/Privacy.js";
 import api from "./routes/index.js";
 import { HttpError } from "./utils/http.js";
 import { storage } from "./utils/storage.js";
@@ -14,14 +16,36 @@ import { storage } from "./utils/storage.js";
 const app = express();
 
 // The site sits in front of this server and forwards requests to it, so the
-// visitor's address arrives in a header. That header is trusted from this
-// machine only, except on Vercel, whose own network writes it.
+// visitor's address can only arrive in a header (X-Forwarded-For). On Vercel,
+// Vercel's own network writes that header. Anywhere else it is believed only
+// when the request comes from this same machine, where the site runs. The site
+// itself adds no address and passes the header on just as it came, so there a
+// reverse proxy in front of the site has to write the visitor's address into
+// it: see DEPLOY.md, "Another host".
 app.set("trust proxy", env.onVercel ? true : "loopback");
+
+/**
+ * The most JSON one request may carry, in bytes. The largest the admin panel
+ * sends is the course or the privacy policy, whose text may be BODY_MAX
+ * characters long in each of the two languages, and a character takes at most
+ * six bytes in JSON (a Georgian letter takes three). Twice that worst case
+ * leaves room for everything else in a request. Express's own limit of 100 KB
+ * refused long Georgian texts.
+ */
+const LONGEST_TEXTS = 2 * 6 * Math.max(COURSE_TEXT_MAX, PRIVACY_TEXT_MAX);
+const JSON_LIMIT = 2 * LONGEST_TEXTS;
 
 // --- Core middleware ---
 app.use(cors({ origin: env.clientOrigins, credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: JSON_LIMIT }));
 app.use(express.urlencoded({ extended: true }));
+// A request with no body, or with one that is neither JSON nor a form, leaves
+// `req.body` unset. The handlers read fields from it, so they get an empty one:
+// such a request is then refused for what it lacks instead of crashing.
+app.use((req, _res, next) => {
+  req.body ??= {};
+  next();
+});
 
 // --- Uploaded photos kept on disk ---
 // File names are random and never reused, so browsers may keep them forever.
@@ -70,6 +94,18 @@ app.use((req, res) => {
 // --- Error handler ---
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
+  // Two saves of the same thing met. The database kept one and refused the
+  // other, which would have doubled something that must be unique (11000), or
+  // the record changed under a save that was on its way (VersionError). Nothing
+  // is broken: the request goes through when it is made again.
+  if (err?.code === 11000 || err?.name === "VersionError") {
+    console.warn(`[api] two saves collided: ${err.message}`);
+    return res.status(409).json({
+      message: "This was saved from somewhere else at the same moment. Reload and try again.",
+      code: "conflict",
+    });
+  }
+
   // mongoose's own complaints about bad input are the client's mistake, not ours
   const status = err.status || (err.name === "ValidationError" || err.name === "CastError" ? 400 : 500);
   // an error raised on purpose (HttpError) explains itself; anything else is a

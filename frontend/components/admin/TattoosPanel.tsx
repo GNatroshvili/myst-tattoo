@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import type { Tattoo } from "@/lib/types";
 import type { PanelProps } from "./AdminApp";
 import { api, form, json } from "./api";
 import { shrinkPhoto } from "./shrink";
 import { StarIcon } from "../ui/Icons";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb } from "./ui";
+import { sendPicked } from "./upload";
 
 /**
  * One tattoo in the grid: its photo, with its style, its artist and whether
@@ -131,40 +132,47 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
   /** which tattoos the grid shows: all, the featured, those attached to nobody, or one artist's */
   const [show, setShow] = useState("all");
   const picker = useRef<HTMLInputElement>(null);
+  const photoHint = useId();
+
+  // A choice whose option is no longer in its list (the style or the artist
+  // was deleted meanwhile) counts as not made. The drop-downs are given these
+  // values, so they show what the form really holds, not their first option
+  // standing in for a choice that is gone.
+  const chosenStyle = styles.some((s) => s.id === style) ? style : "";
+  const chosenArtist = artists.some((a) => a.id === artist) ? artist : "";
+  const filter =
+    show === "all" || show === "featured" || show === "none" || artists.some((a) => a.id === show) ? show : "all";
 
   async function upload(event: FormEvent) {
     event.preventDefault();
     setError("");
     setDone("");
-    let sent = 0;
-    try {
-      // one request per photo, so one bad file does not lose the rest
-      for (const file of files) {
-        setProgress(`${sent + 1} / ${files.length}`);
+    const { sent, left, problem } = await sendPicked(
+      picker,
+      files,
+      async (file) => {
         const body = new FormData();
         body.set("photo", await shrinkPhoto(file));
-        body.set("style", style);
-        body.set("artist", artist);
+        body.set("style", chosenStyle);
+        body.set("artist", chosenArtist);
         body.set("featured", String(featured));
         await api("/tattoos", form("POST", body));
-        sent += 1;
-      }
-      setDone(sent === 1 ? "ტატუ დაემატა." : `დაემატა ${sent} ტატუ.`);
-      setFiles([]);
-      if (picker.current) picker.current.value = "";
-    } catch (err) {
-      const text = explain(err);
-      setError(sent > 0 ? `${sent} ფოტო აიტვირთა, შემდეგ კი: ${text}` : text);
-    }
+      },
+      explain,
+      setProgress
+    );
     setProgress("");
+    setFiles(left);
+    if (sent > 0) setDone(sent === 1 ? "ტატუ დაემატა." : `დაემატა ${sent} ტატუ.`);
+    setError(problem);
     await reload();
   }
 
   const featuredCount = tattoos.filter((tattoo) => tattoo.featured).length;
   const shown = tattoos.filter((tattoo) => {
-    if (show === "all") return true;
-    if (show === "featured") return tattoo.featured;
-    return show === "none" ? !tattoo.artist : tattoo.artist?.id === show;
+    if (filter === "all") return true;
+    if (filter === "featured") return tattoo.featured;
+    return filter === "none" ? !tattoo.artist : tattoo.artist?.id === filter;
   });
 
   return (
@@ -177,28 +185,34 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
           </Hint>
         ) : (
           <form onSubmit={upload} className="mt-4 flex flex-col gap-4">
-            <label>
-              <span className="field-label mb-2">ფოტო *</span>
-              <input
-                ref={picker}
-                type="file"
-                accept={PHOTO_TYPES}
-                multiple
-                required
-                onChange={(e) => setFiles([...(e.target.files ?? [])])}
-                className="field px-3.5 py-2.5 file:mr-3.5 file:rounded-full file:border-0 file:bg-raised file:px-4 file:py-1.5 file:text-cream"
-              />
-              <Hint className="mt-2">
+            {/* the hint stands beside the label, not in it: it is not part of the field's name */}
+            <div>
+              <label className="block">
+                <span className="field-label mb-2">ფოტო *</span>
+                <input
+                  ref={picker}
+                  type="file"
+                  accept={PHOTO_TYPES}
+                  multiple
+                  required
+                  // not changed under an upload: when it ends, the picker is given what did not go up
+                  disabled={Boolean(progress)}
+                  aria-describedby={photoHint}
+                  onChange={(e) => setFiles([...(e.target.files ?? [])])}
+                  className="field px-3.5 py-2.5 file:mr-3.5 file:rounded-full file:border-0 file:bg-raised file:px-4 file:py-1.5 file:text-cream"
+                />
+              </label>
+              <Hint id={photoHint} className="mt-2">
                 JPEG, PNG, WebP ან AVIF. რამდენიმე ფოტოს ერთად არჩევაც შეიძლება —
                 ყველას ქვემოთ არჩეული სტილი და არტისტი მიენიჭება. ტატუ ერთხელ ემატება და საიტის ორივე
                 ენაზე ჩანს.
               </Hint>
-            </label>
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label>
                 <span className="field-label mb-2">სტილი *</span>
-                <Select required value={style} onChange={(e) => setStyle(e.target.value)}>
+                <Select required value={chosenStyle} onChange={(e) => setStyle(e.target.value)}>
                   <option value="" disabled>
                     აირჩიე სტილი
                   </option>
@@ -211,7 +225,7 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
               </label>
               <label>
                 <span className="field-label mb-2">არტისტი</span>
-                <Select value={artist} onChange={(e) => setArtist(e.target.value)}>
+                <Select value={chosenArtist} onChange={(e) => setArtist(e.target.value)}>
                   <option value="">— არტისტის გარეშე —</option>
                   {artists.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -224,7 +238,12 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
 
             <FeaturedCheck checked={featured} onChange={setFeatured} />
 
-            {error && <Notice kind="error">{error}</Notice>}
+            {/* one line per photo that did not go up */}
+            {error && (
+              <Notice kind="error">
+                <span className="whitespace-pre-line">{error}</span>
+              </Notice>
+            )}
             {done && <Notice kind="ok">{done}</Notice>}
 
             <button type="submit" disabled={Boolean(progress)} className="btn btn-gold self-start disabled:opacity-60">
@@ -238,7 +257,7 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>ტატუები</CardTitle>
           {tattoos.length > 0 && (
-            <Select aria-label="რომელი ტატუები ჩანს" value={show} onChange={(e) => setShow(e.target.value)} className="w-full sm:w-[240px]">
+            <Select aria-label="რომელი ტატუები ჩანს" value={filter} onChange={(e) => setShow(e.target.value)} className="w-full sm:w-[240px]">
               <option value="all">ყველა ({tattoos.length})</option>
               <option value="featured">რჩეულები ({featuredCount})</option>
               <option value="none">არტისტის გარეშე</option>

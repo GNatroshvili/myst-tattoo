@@ -9,8 +9,9 @@ import { siteOrigin } from "@/lib/site-url";
  * so they can be found in image search.
  *
  * The admin panel is deliberately not listed. It keeps itself out of search
- * engines with "noindex" (app/admin/layout.tsx), which a crawler can only read
- * if it is allowed to open the page; and a line here would point at it.
+ * engines with "noindex", in its page (app/admin/layout.tsx) and in a header
+ * on everything under /admin (next.config.ts). A crawler can only read either
+ * if it is allowed to open the address, and a line here would point at it.
  */
 export default function robots(): MetadataRoute.Robots {
   return {

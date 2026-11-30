@@ -16,7 +16,8 @@ const italiana = Italiana({
 });
 
 // Georgian companions: Outfit and Italiana have no Georgian letters, so these
-// take over for them. Not preloaded, so English visitors never download them.
+// take over for them. Neither is preloaded: an English page needs the first
+// only for the three letters of the language switcher, and never the second.
 const georgianSans = Noto_Sans_Georgian({
   subsets: ["georgian"],
   variable: "--font-georgian-sans",
@@ -24,8 +25,14 @@ const georgianSans = Noto_Sans_Georgian({
   preload: false,
 });
 
+// Georgian headings are set in one weight, the light one (globals.css:
+// `html:lang(ka) .display`), so that is the only one asked for: a file a third
+// the size of the one that holds every weight. (Asking for two weights brings
+// that large file back.) A Georgian title shown on the English site, where
+// headings are regular, is drawn in this light cut too.
 const georgianSerif = Noto_Serif_Georgian({
   subsets: ["georgian"],
+  weight: "300",
   variable: "--font-georgian-serif",
   display: "swap",
   preload: false,
