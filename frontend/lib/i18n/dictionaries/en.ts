@@ -252,7 +252,7 @@ export const en = {
     title: "Tattoos",
     subtitle: "Made in Tbilisi",
     lead:
-      "Every tattoo here is a custom design, drawn and tattooed at Myst. We do small and minimalist pieces, fine line, realistic work and blackwork, plus cover-ups — send us your idea.",
+      "Every tattoo featured here is an original design created by our artists. From delicate minimalist pieces to large-scale projects, we work across a wide range of styles, offering both black & grey and color tattoos, as well as cover-ups. Whatever your idea, we're here to bring it to life.",
     filtersAria: "Filters",
     artistLabel: "Artist",
     styleLabel: "Style",
