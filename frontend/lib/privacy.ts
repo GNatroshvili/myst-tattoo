@@ -16,7 +16,15 @@ import type { Localized } from "./types";
 
 /** What the standard text says is what the site does: change one with the other. */
 export const standardPolicy: Localized = {
-  en: `This page explains what happens to your data when you visit the website of Myst Tattoo Studio. In short: the site has no accounts, sets no cookies for visitors and uses no advertising or analytics tools. Two parts of the home page, the map and the reviews, come from Google, and they are described below.
+  en: `This page explains what happens to your data when you visit the website of Myst Tattoo Studio. In short: the site has no accounts and no advertising. It counts visits with Google Analytics only if you allow it, and only then sets cookies for that. Two parts of the home page, the map and the reviews, also come from Google. All of this is described below.
+
+# Visit statistics (Google Analytics)
+
+If you allow it in the banner at the bottom of the screen, the site uses Google Analytics to count visits: which pages are opened, how long they stay open, where visitors come from (a search, a link, Instagram), the country and city, and the type of device, browser and screen. For this Google sets cookies in your browser (their names begin with "_ga") and keeps them for up to two years. We see only these totals, never who you are. Nothing is used for advertising.
+
+If you decline, or do not answer, Google Analytics is not loaded and sets no cookies. You can change your choice at any time with "Cookie settings" at the bottom of every page; when you withdraw your consent, the cookies are deleted.
+
+Google handles this data under its own rules: see the Google Privacy Policy (https://policies.google.com/privacy) and how Google uses data from sites that use its services (https://policies.google.com/technologies/partner-sites). Google may process it on servers outside Georgia.
 
 # The map (Google Maps)
 
@@ -48,7 +56,15 @@ You can ask us what data of yours we hold, and ask us to correct or delete it. W
 
 If this policy changes, the new text is published on this page.`,
 
-  ka: `ამ გვერდზე წერია, რა ხდება შენს მონაცემებთან, როცა Myst Tattoo Studio-ს ვებსაიტს სტუმრობ. მოკლედ: საიტზე რეგისტრაცია არ არის, სტუმრებისთვის ქუქი-ფაილებს (cookies) არ ვიყენებთ და არც სარეკლამო ან ანალიტიკის ხელსაწყოები გვაქვს. მთავარი გვერდის ორი ნაწილი, რუკა და შეფასებები, Google-ისგან მოდის. მათ შესახებ ქვემოთ წერია.
+  ka: `ამ გვერდზე წერია, რა ხდება შენს მონაცემებთან, როცა Myst Tattoo Studio-ს ვებსაიტს სტუმრობ. მოკლედ: საიტზე რეგისტრაცია და რეკლამა არ არის. ვიზიტებს Google Analytics-ით მხოლოდ შენი თანხმობით ვითვლით და მხოლოდ მაშინ ინახება ამისთვის ქუქი-ფაილები (cookies). მთავარი გვერდის ორი ნაწილი, რუკა და შეფასებები, ასევე Google-ისგან მოდის. ყველაფერი ეს ქვემოთ წერია.
+
+# ვიზიტების სტატისტიკა (Google Analytics)
+
+თუ ეკრანის ქვედა ნაწილში გამოჩენილ ბანერში თანხმობას მოგვცემ, საიტი ვიზიტების დასათვლელად Google Analytics-ს იყენებს: რომელი გვერდები იხსნება, რამდენ ხანს რჩება ღია, საიდან მოდიან სტუმრები (ძიებიდან, ბმულიდან, Instagram-იდან), ქვეყანა და ქალაქი, მოწყობილობის, ბრაუზერისა და ეკრანის ტიპი. ამისთვის Google შენს ბრაუზერში ქუქი-ფაილებს ინახავს (მათი სახელები „_ga“-თი იწყება) ორ წლამდე ვადით. ჩვენ მხოლოდ ამ ჯამურ მონაცემებს ვხედავთ და არასდროს ვიცით, ვინ ხარ. რეკლამისთვის არაფერს ვიყენებთ.
+
+თუ უარს იტყვი ან არ უპასუხებ, Google Analytics არ იტვირთება და ქუქი-ფაილებს არ ინახავს. არჩევანის შეცვლა ნებისმიერ დროს შეგიძლია ყველა გვერდის ბოლოში არსებული ღილაკით „ქუქი-ფაილების პარამეტრები“; თანხმობის გაუქმებისას ქუქი-ფაილები იშლება.
+
+ამ მონაცემებს Google თავისი წესებით ამუშავებს: იხილე Google-ის კონფიდენციალურობის პოლიტიკა (https://policies.google.com/privacy) და როგორ იყენებს Google იმ საიტების მონაცემებს, რომლებიც მის სერვისებს იყენებენ (https://policies.google.com/technologies/partner-sites). Google-მა ისინი შეიძლება საქართველოს ფარგლებს გარეთ არსებულ სერვერებზე დაამუშაოს.
 
 # რუკა (Google Maps)
 

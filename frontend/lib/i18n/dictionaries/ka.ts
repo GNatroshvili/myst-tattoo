@@ -449,7 +449,7 @@ export const ka: Dictionary = {
   privacy: {
     metaTitle: "კონფიდენციალურობის პოლიტიკა",
     metaDescription:
-      "როგორ ეპყრობა Myst Tattoo Studio-ს ვებსაიტი შენს მონაცემებს: Google-ის რუკა, შეფასებები Google Maps-იდან და ჯავშნის ფორმა, რომელიც WhatsApp-ს ხსნის.",
+      "როგორ ეპყრობა Myst Tattoo Studio-ს ვებსაიტი შენს მონაცემებს: Google Analytics, Google-ის რუკა, შეფასებები Google Maps-იდან და ჯავშნის ფორმა, რომელიც WhatsApp-ს ხსნის.",
     eyebrow: "Myst / კონფიდენციალურობა",
     title: "კონფიდენციალურობის პოლიტიკა",
     updated: "ბოლო განახლება",
@@ -466,7 +466,15 @@ export const ka: Dictionary = {
     question: "გაქვს შეკითხვა?",
     contact: "დაგვიკავშირდი",
     privacy: "კონფიდენციალურობის პოლიტიკა",
+    cookieSettings: "ქუქი-ფაილების პარამეტრები",
     rights: "ყველა უფლება დაცულია.",
+  },
+  consent: {
+    aria: "ქუქი-ფაილები",
+    text: "გვინდა Google Analytics-ის ქუქი-ფაილები გამოვიყენოთ, რომ დავინახოთ, როგორ სარგებლობენ სტუმრები საიტით, და უკეთესი გავხადოთ. ისინი მხოლოდ შენი თანხმობით ინახება.",
+    privacy: "კონფიდენციალურობის პოლიტიკა",
+    accept: "თანხმობა",
+    decline: "უარი",
   },
   notFound: {
     title: "გვერდი ვერ მოიძებნა",

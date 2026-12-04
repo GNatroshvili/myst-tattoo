@@ -3,6 +3,7 @@ import Link from "next/link";
 import { bookPath, localePath, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { site } from "@/lib/site";
+import { ConsentSettings } from "./Analytics";
 import { JumpLink } from "./JumpLink";
 import { ArrowRightIcon, CalendarIcon, InstagramIcon, MapPinIcon } from "./ui/Icons";
 
@@ -26,7 +27,8 @@ async function Year() {
  * Three columns. On wide screens their widths follow the design exactly: it
  * sizes each column by its content (260 / 320 / 260px) and adds the left inset
  * (and the 1px divider) on top, so the starting widths here include both.
- * Under them, on a hairline, the studio's name and the link to the privacy policy.
+ * Under them, on a hairline, the studio's name, the link to the privacy policy
+ * and "Cookie settings", which asks again whether analytics may run.
  *
  * The first column is the studio's address, the same on every page and the
  * same as on Google Maps (lib/site.ts), which it opens, with the opening hours
@@ -116,9 +118,12 @@ export function Footer({ lang, dict, home = false }: { lang: Locale; dict: Dicti
           </span>{" "}
           <span className="inline-block">{t.rights}</span>
         </p>
-        <Link href={localePath(lang, "/privacy")} className={`flex min-h-11 items-center ${link}`}>
-          {t.privacy}
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-6">
+          <Link href={localePath(lang, "/privacy")} className={`flex min-h-11 items-center ${link}`}>
+            {t.privacy}
+          </Link>
+          <ConsentSettings label={t.cookieSettings} className={`flex min-h-11 items-center ${link}`} />
+        </div>
       </div>
     </footer>
   );
