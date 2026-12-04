@@ -67,6 +67,12 @@ export function errorText(err: unknown): string {
       return "სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე, გაშვებულია თუ არა ბექენდი.";
     case "wrong_password":
       return "პაროლი არასწორია.";
+    case "wrong_current_password":
+      return "მიმდინარე პაროლი არასწორია.";
+    case "weak_password":
+      return "ახალ პაროლს უნდა ჰქონდეს მინიმუმ 8 სიმბოლო, 1 დიდი ასო, 1 პატარა ასო და 1 სიმბოლო.";
+    case "same_password":
+      return "ახალი პაროლი მიმდინარეს ემთხვევა. აირჩიე სხვა.";
     case "too_many_attempts":
       return "ძალიან ბევრი მცდელობა. სცადე რამდენიმე წუთში.";
     case "login_not_configured":

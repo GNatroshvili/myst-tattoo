@@ -15,7 +15,8 @@
     "seed:demo:about": "node src/scripts/seed-demo-about.js",
     "db:copy": "node src/scripts/copy-db.js",
     "photos:to-blob": "node src/scripts/photos-to-blob.js",
-    "photos:to-site": "node src/scripts/photos-to-site.js"
+    "photos:to-site": "node src/scripts/photos-to-site.js",
+    "password:reset": "node src/scripts/reset-password.js"
   },
   "engines": {
     "node": ">=20"
