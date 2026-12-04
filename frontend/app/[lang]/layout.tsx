@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { Analytics } from "@/components/Analytics";
 import { JsonLd } from "@/components/JsonLd";
 import { hasLocale, locales, localeTags } from "@/lib/i18n/config";
 import { dictionaryFor } from "@/lib/i18n";
@@ -83,6 +84,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <MotionProvider>{children}</MotionProvider>
         {/* the studio and the website, described to search engines on every page */}
         <JsonLd data={[studioData(lang, dictionaryFor(lang).meta.description), websiteData()]} />
+        {/* Google Analytics, once the visitor allows it in the banner it shows */}
+        <Analytics lang={lang} t={dictionaryFor(lang).consent} />
       </body>
     </html>
   );

@@ -79,6 +79,7 @@ still go to `backend/uploads/` and the database is the local MongoDB.
    | `GOOGLE_PLACE_ID` | Optional. The studio's place ID on Google Maps |
    | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Google key for the Maps JavaScript API: the map on the home page |
    | `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Optional. A map ID styled in Google Cloud; without it the map uses the site's built-in dark style |
+   | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional. Google Analytics runs, once a visitor allows it in the cookie banner, with the studio's own measurement ID (`G-MSFKLW9V5K`, in `frontend/lib/analytics.ts`). Set this only to send the visits to another property; set it empty to turn analytics and the banner off |
 
 3. In **Settings → Functions**, set the region to the backend's (step 2,
    item 4: `fra1`). Every page reads the backend while it is being sent, so the two

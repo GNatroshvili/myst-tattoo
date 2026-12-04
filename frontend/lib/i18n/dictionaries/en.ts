@@ -504,7 +504,7 @@ export const en = {
   privacy: {
     metaTitle: "Privacy Policy",
     metaDescription:
-      "How the Myst Tattoo Studio website handles your data: the Google map, the reviews it shows from Google Maps and the booking form that opens WhatsApp.",
+      "How the Myst Tattoo Studio website handles your data: Google Analytics, the Google map, the reviews it shows from Google Maps and the booking form that opens WhatsApp.",
     eyebrow: "Myst / Privacy",
     title: "Privacy Policy",
     /** before the date the text was last saved: "Last updated: 24 November 2026" */
@@ -525,7 +525,17 @@ export const en = {
     question: "Have a question?",
     contact: "Contact us",
     privacy: "Privacy Policy",
+    /** asks again whether Google Analytics may run (components/Analytics.tsx) */
+    cookieSettings: "Cookie settings",
     rights: "All rights reserved.",
+  },
+  /** the banner that asks whether Google Analytics may run */
+  consent: {
+    aria: "Cookies",
+    text: "We would like to use Google Analytics cookies to see how visitors use the site, so we can make it better. They are set only if you allow them.",
+    privacy: "Privacy Policy",
+    accept: "Allow",
+    decline: "Decline",
   },
   notFound: {
     title: "Page not found",
