@@ -169,7 +169,9 @@ engines" in `frontend/README.md`. Once the site is live at its own domain:
   longer while the function starts and connects to the database.
 - **Another host.** The backend still runs as an ordinary server
   (`npm start`) on any host with a disk; leave the Blob store out and photos
-  stay in `uploads/`. Two things Vercel sees to are then yours:
+  stay in `uploads/`. How the live site is run and updated on such a server
+  is in [Another host: automatic deploys](#another-host-automatic-deploys).
+  Two things Vercel sees to are then yours:
   - **HTTPS.** Set `NODE_ENV=production` for the backend and serve the site
     over HTTPS: the sign-in cookie is then sent over HTTPS only. (Over plain
     HTTP a browser does not keep such a cookie, so signing in would not
@@ -188,3 +190,85 @@ engines" in `frontend/README.md`. Once the site is live at its own domain:
     believes the header only when the request comes from its own machine. If
     the site runs somewhere else, the backend sees the site's address for
     every visitor and counts them all together.)
+
+## Another host: automatic deploys
+
+The live site (<https://myststudio.net>) runs on a VPS: Ubuntu, Node, pm2 and
+nginx in front (nginx sends visitors to the site on `127.0.0.1:3000`; the
+backend listens on `127.0.0.1:5000`). Every push to `main`, a merged pull
+request included, updates it by itself:
+
+1. GitHub Actions (`.github/workflows/deploy.yml`) connects to the server over
+   SSH as `mysttattoo`, with a key used for nothing else, and runs
+   `deploy/deploy.sh` with the pushed commit.
+2. The script fetches that commit into a new folder,
+   `~/myst-live/releases/<time>-<commit>/`, installs the packages
+   (`npm ci --omit=dev` for the backend, `npm ci --include=dev` for the site,
+   whose build needs Tailwind and TypeScript) and builds the site. The live
+   site keeps running from its own folder meanwhile; if anything fails here,
+   the new folder is deleted and nothing live has changed.
+3. It points `~/myst-live/current` at the new folder and restarts `myst-api`
+   and `myst-web` in pm2 from there (`deploy/ecosystem.config.cjs`): a few
+   seconds without the site.
+4. It checks that `http://127.0.0.1:5000/api/health` says `"db":"connected"`
+   with the new commit as `revision`, that `http://127.0.0.1:3000/en` answers
+   200 and that a photo is served. If not, it starts the previous release
+   again and the run fails (GitHub emails a failed run). Then the workflow
+   checks the same from outside, at `https://myststudio.net/api/health`.
+
+Only one deploy runs at a time (the workflow's `concurrency`, and a lock on the
+server). The three newest releases are kept.
+
+What every release shares, kept in `~/myst-live/shared/` and never in git:
+
+| File | What |
+| --- | --- |
+| `backend.env` | The backend's `.env` (linked into each release as `backend/.env`) |
+| `frontend.env.local` | The site's `.env.local` (linked in as `frontend/.env.local`; read when the site is built, so deploy again after changing it) |
+| `uploads/` | Uploaded photos: pm2 gives the backend `UPLOAD_DIR` pointing here |
+
+To change a setting: edit the file in `~/myst-live/shared/`, then run the
+workflow again (**Actions → Deploy → Run workflow**).
+
+**By hand, on the server:**
+
+```bash
+bash ~/myst-live/current/deploy/deploy.sh             # deploy the newest commit on main
+bash ~/myst-live/current/deploy/deploy.sh --rollback  # go back to the release before
+readlink ~/myst-live/current                          # which release is live
+pm2 logs myst-api --lines 50                          # the backend's log (myst-web: the site's)
+```
+
+**Setting it up on a new server** (done once for the current one):
+
+1. pm2 must start the apps after a reboot:
+   `sudo env PATH=$PATH:/usr/bin pm2 startup systemd -u mysttattoo --hp /home/mysttattoo`.
+   `systemctl is-enabled pm2-mysttattoo` then says `enabled`.
+2. `bash deploy.sh --setup` (from the repository) creates `~/myst-live`,
+   copies `backend/.env`, `frontend/.env.local` and `backend/uploads/` from the
+   hand-made copy in `~/myst-tattoo` (the originals stay, and the photos are
+   also packed into `~/myst-uploads-backup-<time>.tar.gz`). Without such a
+   copy, create the two files in `~/myst-live/shared/` from the
+   `.env.example` files and an empty `uploads/`. The first deploy afterwards
+   moves pm2 over to `~/myst-live`; if its check fails, pm2 is put back the
+   way it was.
+3. A key for GitHub: `ssh-keygen -t ed25519 -C github-actions-deploy -f myst_deploy`
+   (no passphrase). Its public half goes on one line at the end of the
+   server's `~/.ssh/authorized_keys`, prefixed with `restrict ` (no terminal,
+   no forwarding).
+4. In the repository's **Settings → Secrets and variables → Actions**, three
+   secrets:
+
+   | Secret | Value |
+   | --- | --- |
+   | `DEPLOY_SSH_KEY` | The private half of the key, the whole file |
+   | `DEPLOY_HOST` | The server's address (IP) |
+   | `DEPLOY_KNOWN_HOSTS` | The server's own SSH key lines, as `ssh-keyscan <address>` prints them, checked against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server |
+
+   Optional **variables**: `DEPLOY_USER` (default `mysttattoo`) and
+   `SITE_URL` (default `https://myststudio.net`).
+
+The server fetches the code from GitHub without signing in, which works while
+the repository is public. If it ever becomes private, give the server a
+read-only deploy key for the repository and point the server's copy at its
+SSH address: `git -C ~/myst-live/repo.git remote set-url origin git@github.com:GNatroshvili/myst-tattoo.git`.

@@ -68,6 +68,8 @@ app.get("/api/health", async (_req, res) => {
     // why, in plain words, when the database cannot be reached
     dbProblem: problem ?? undefined,
     photos: storage,
+    // the commit running here, when it was deployed by scripts/deploy.sh
+    revision: env.revision,
     uptime: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
   });
