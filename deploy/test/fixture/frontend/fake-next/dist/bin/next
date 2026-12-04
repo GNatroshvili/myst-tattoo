@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+const http = require("node:http"); const fs = require("node:fs");
+if (!fs.existsSync(".next/BUILD")) { console.error("not built"); process.exit(1); }
+fs.readFileSync(".env.local", "utf8");
+const port = Number(process.argv[process.argv.indexOf("-p") + 1]);
+http.createServer((req, res) => {
+  if (req.url === "/en") return res.end("page " + fs.readFileSync(".next/BUILD", "utf8"));
+  if (req.url.startsWith("/uploads/")) return http.get("http://127.0.0.1:5000" + req.url, r => { res.statusCode = r.statusCode; r.pipe(res); });
+  res.statusCode = 404; res.end();
+}).listen(port, "127.0.0.1", () => console.log("web up", port));

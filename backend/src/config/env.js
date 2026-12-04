@@ -1,7 +1,17 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+/** The commit this copy was deployed from: scripts/deploy.sh writes it to REVISION. */
+function deployedRevision() {
+  try {
+    return readFileSync(path.join(root, "REVISION"), "utf8").trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Everything the server reads from the environment, in one place.
@@ -29,4 +39,10 @@ export const env = {
    * credentials to the environment; photos then go there instead of the disk.
    */
   blobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID),
+
+  /**
+   * The commit this copy runs, when it was put in place by scripts/deploy.sh.
+   * /api/health shows it, so a deploy can be checked from outside.
+   */
+  revision: deployedRevision(),
 };

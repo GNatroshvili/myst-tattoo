@@ -1,0 +1,2 @@
+# Shell scripts run on Linux: keep their line ends Unix-style on every checkout.
+*.sh text eol=lf

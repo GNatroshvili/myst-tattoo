@@ -1,0 +1,88 @@
+# Puts every push to main live on the server (the VPS), through deploy/deploy.sh.
+# See DEPLOY.md, "Another host: automatic deploys", for the secrets it needs.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # "Run workflow" on the Actions tab: deploy main again (after changing a setting, say)
+  workflow_dispatch:
+
+# One deploy at a time. A push made while one runs waits for it; of several
+# waiting, only the newest is deployed.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'mysttattoo' }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://myststudio.net' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: deploy/deploy.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Connect to the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          missing=0
+          for name in DEPLOY_SSH_KEY DEPLOY_HOST DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret $name is not set (Settings > Secrets and variables > Actions; see DEPLOY.md)."
+              missing=1
+            fi
+          done
+          [ "$missing" = 0 ]
+          install -m 700 -d ~/.ssh
+          # pasted on Windows, a secret may carry \r at line ends, which ssh refuses
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host server
+            HostName $(printf '%s' "$DEPLOY_HOST" | tr -d '\r\n ')
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+            ServerAliveCountMax 10
+          EOF
+          ssh server true
+          echo "Connected."
+
+      - name: Build and switch on the server
+        # The script is sent from this commit, so the server runs the version that belongs to it.
+        run: ssh server "bash -s -- $GITHUB_SHA" < deploy/deploy.sh
+
+      - name: Check the live site
+        run: |
+          for i in $(seq 1 10); do
+            health=$(curl -sS --max-time 20 "$SITE_URL/api/health" || true)
+            if [[ $health == *'"db":"connected"'* && $health == *"\"revision\":\"$GITHUB_SHA\""* ]]; then
+              echo "$SITE_URL runs $GITHUB_SHA, database connected."
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$SITE_URL/en")
+              echo "$SITE_URL/en answers $code"
+              [ "$code" = 200 ]
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::$SITE_URL/api/health does not show this commit: $health"
+          exit 1
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

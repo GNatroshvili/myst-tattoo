@@ -1,0 +1,26 @@
+# Tries deploy/deploy.sh on a throwaway machine, with a tiny fake site, whenever
+# it changes: a failed build, a release that crashes, a rollback, two deploys at
+# once. Touches nothing live.
+name: Deploy script test
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["deploy/**", ".github/workflows/deploy-test.yml"]
+  pull_request:
+    paths: ["deploy/**", ".github/workflows/deploy-test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bash deploy/test/run.sh
