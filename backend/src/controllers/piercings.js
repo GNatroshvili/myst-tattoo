@@ -1,9 +1,11 @@
-import { Piercing } from "../models/Piercing.js";
+import { Piercing, inPlaces } from "../models/Piercing.js";
 import { PiercingPlace } from "../models/PiercingPlace.js";
 import { badRequest, isId, list, notFound } from "../utils/http.js";
 import { discardImage, saveImage } from "../utils/images.js";
 import { readArtist } from "../utils/refs.js";
+import { readArtistFilter, readIdFilter } from "../utils/filters.js";
 import { saveOrder } from "../utils/order.js";
+import { PiercingZone } from "../models/PiercingZone.js";
 import * as serialize from "../utils/serialize.js";
 
 /** Photos of piercings done at the studio. */
@@ -46,11 +48,55 @@ export async function orderPiercings(req, res) {
   res.json((await populatedPiercings(Piercing.find().sort(PIERCING_ORDER))).map(serialize.piercing));
 }
 
-/** Every piercing, in the admin panel's order. `?limit=4` returns only the first few. */
+/**
+ * The query for `?zone=` (a zone's id: piercings that sit in one of its
+ * places) and `?artist=` (an id or a profile's slug); null when one of them
+ * names nothing, so that nothing matches.
+ */
+async function piercingFilter(query) {
+  const filter = {};
+  const artist = await readArtistFilter(query.artist);
+  if (artist === null) return null;
+  if (artist) filter.artist = artist;
+  const zone = readIdFilter(query.zone);
+  if (zone === null) return null;
+  if (zone) {
+    const places = await PiercingPlace.find({ zone }).select("_id");
+    if (places.length === 0) return null;
+    Object.assign(filter, inPlaces(places.map((p) => p._id)));
+  }
+  return filter;
+}
+
+/**
+ * Every piercing, in the admin panel's order. `?zone=` and `?artist=` keep
+ * only one zone's, or one artist's (see piercingFilter); `?limit=4` returns
+ * only the first few.
+ */
 export async function listPiercings(req, res) {
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 0, 0), 500);
-  const piercings = await populatedPiercings(Piercing.find().sort(PIERCING_ORDER).limit(limit));
+  const filter = await piercingFilter(req.query);
+  if (!filter) return res.json([]);
+  const piercings = await populatedPiercings(Piercing.find(filter).sort(PIERCING_ORDER).limit(limit));
   res.json(piercings.map(serialize.piercing));
+}
+
+/**
+ * What the piercing gallery's filter offers: the zones that have piercing
+ * photos (with `?artist=`, that artist's), in the order they were added.
+ */
+export async function piercingFilters(req, res) {
+  const artist = await readArtistFilter(req.query.artist);
+  if (artist === null) return res.json({ zones: [] });
+  const match = artist ? { artist } : {};
+  const [placeIds, firstPlaceIds] = await Promise.all([
+    Piercing.distinct("places", match),
+    // piercings saved before there could be several places have only `place`
+    Piercing.distinct("place", match),
+  ]);
+  const zoneIds = await PiercingPlace.distinct("zone", { _id: { $in: [...placeIds, ...firstPlaceIds] } });
+  const zones = await PiercingZone.find({ _id: { $in: zoneIds } }).sort({ createdAt: 1 });
+  res.json({ zones: zones.map((zone) => ({ id: String(zone._id), name: { en: zone.name.en, ka: zone.name.ka } })) });
 }
 
 export async function createPiercing(req, res) {

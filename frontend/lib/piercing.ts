@@ -14,10 +14,6 @@ export function piercingZones(piercing: Piercing, lang: Locale) {
   return [...zones.values()].join(" / ");
 }
 
-/** Whether a piercing sits in the zone with this id; "all" matches every piercing. */
-export const inZone = (piercing: Piercing, zoneId: string) =>
-  zoneId === "all" || piercing.places.some((place) => place.zone?.id === zoneId);
-
 /** What a piercing's photo shows, in words: "Nose piercing by Nino". */
 export function piercingAlt(piercing: Piercing, t: Dictionary["piercing"], lang: Locale) {
   const artist = piercing.artist ? localized(piercing.artist.nickname, lang) : "";

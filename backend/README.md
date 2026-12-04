@@ -130,11 +130,12 @@ The piercing page has a price list and a gallery:
 | DELETE | `/api/styles/:id` | yes | Takes the style off the tattoos and artists that have it; refused (409) while it is some tattoo's only style |
 | GET | `/api/artists` | | All artists in the admin panel's order, each with `tattooCount` and `piercingCount` |
 | PUT | `/api/artists/order` | yes | `{ ids }`: every artist's id once, first to last → the list in that order |
-| GET | `/api/artists/:key` | | One artist by id or slug, with their `tattoos` and `piercings`. A slug the artist had before a rename still finds them; `slug` in the answer is the current one |
+| GET | `/api/artists/:key` | | One artist by id or slug, with their `tattoos` and `piercings`, `tattooCount`, `piercingCount`, and what their profile's filters offer: `tattooStyles` and `piercingZones`. `?style=` keeps only their tattoos in that style, `?zone=` only their piercings in that zone (one they have none in filters nothing). A slug the artist had before a rename still finds them; `slug` in the answer is the current one |
 | POST | `/api/artists` | yes | Form: `nicknameKa`, `nicknameEn`, `bioKa`, `bioEn`, `styles`, `instagramUrl`, `photo`, `tattoos`, `piercings` |
 | PATCH | `/api/artists/:key` | yes | Same fields, only those sent change; `removePhoto=true` drops the photo. A new `nicknameEn` gives the profile a new slug, and the old one keeps leading to it |
 | DELETE | `/api/artists/:key` | yes | Their tattoos and piercings stay, attached to nobody |
-| GET | `/api/tattoos` | | All tattoos in the admin panel's order; `?featured=1` only those picked for the home page; `?limit=4` |
+| GET | `/api/tattoos` | | All tattoos in the admin panel's order; `?artist=` (an id or slug) and `?style=` (an id) keep only theirs (an unknown one: none); `?featured=1` only those picked for the home page; `?limit=4` |
+| GET | `/api/tattoos/filters` | | What the tattoo gallery's filters offer: `{ artists, styles }`, the artists with tattoos and the styles tattooed (`?artist=` narrows the styles to theirs) |
 | PUT | `/api/tattoos/order` | yes | `{ ids }`: every tattoo's id once, first to last → the list in that order |
 | POST | `/api/tattoos` | yes | Form: `photo`, `styles` (one or more), `artist` (optional), `featured` (optional, `true`/`false`) |
 | PATCH | `/api/tattoos/:id` | yes | `styles` (one or more), `artist` ("" detaches), `featured`, `photo` |
@@ -177,7 +178,8 @@ The piercing page has a price list and a gallery:
 | GET | `/api/privacy` | | The privacy policy's text as saved in the admin panel (`body`, `updatedAt`); 404 while none is saved, and the site then shows its standard text |
 | PUT | `/api/privacy` | yes | JSON: `body: { ka, en }` (at least one). An empty line separates paragraphs; a line that begins with `#` is a heading |
 | DELETE | `/api/privacy` | yes | Drops the saved text: the page goes back to the standard one |
-| GET | `/api/piercings` | | All piercing photos in the admin panel's order; `?limit=4` |
+| GET | `/api/piercings` | | All piercing photos in the admin panel's order; `?zone=` (an id) keeps those in one of its places, `?artist=` an artist's (an unknown one: none); `?limit=4` |
+| GET | `/api/piercings/filters` | | What the piercing gallery's filter offers: `{ zones }`, the zones that have photos, in the price list's order |
 | PUT | `/api/piercings/order` | yes | `{ ids }`: every piercing's id once, first to last → the list in that order |
 | POST | `/api/piercings` | yes | Form: `photo`, `places`, `artist` (optional) |
 | PATCH | `/api/piercings/:id` | yes | `places`, `artist` ("" detaches), `photo` |

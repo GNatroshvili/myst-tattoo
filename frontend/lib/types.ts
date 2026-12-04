@@ -160,10 +160,19 @@ export type Artist = ArtistBrief & {
   /** come with the list of artists: a tattoo artist has tattoos, a piercer has piercings */
   tattooCount?: number;
   piercingCount?: number;
-  /** come with a single artist: their work, newest first */
+  /** come with a single artist: their work in the admin panel's order (only what its filters keep) */
   tattoos?: Tattoo[];
   piercings?: Piercing[];
+  /** come with a single artist: what their profile's filters offer */
+  tattooStyles?: Style[];
+  piercingZones?: ZoneBrief[];
 };
+
+/** A piercing zone by name, as a filter offers it. */
+export type ZoneBrief = { id: string; name: Localized };
+
+/** What the tattoo gallery's filters offer: artists and styles that have tattoos. */
+export type TattooFilters = { artists: ArtistBrief[]; styles: Style[] };
 
 /** Text in the page's language, or in the other one when that is all there is. */
 export function localized(value: Localized, lang: Locale) {

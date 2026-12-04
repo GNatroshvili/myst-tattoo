@@ -41,6 +41,7 @@ api.patch("/artists/:key", requireAdmin, photoUpload, artists.updateArtist);
 api.delete("/artists/:key", requireAdmin, artists.deleteArtist);
 
 api.get("/tattoos", tattoos.listTattoos);
+api.get("/tattoos/filters", tattoos.tattooFilters);
 api.post("/tattoos", requireAdmin, photoUpload, tattoos.createTattoo);
 api.put("/tattoos/order", requireAdmin, tattoos.orderTattoos);
 api.patch("/tattoos/:id", requireAdmin, photoUpload, tattoos.updateTattoo);
@@ -57,6 +58,7 @@ api.delete("/piercing/places/:id", requireAdmin, piercingZones.deletePlace);
 
 // photos of piercings done at the studio
 api.get("/piercings", piercings.listPiercings);
+api.get("/piercings/filters", piercings.piercingFilters);
 api.post("/piercings", requireAdmin, photoUpload, piercings.createPiercing);
 api.put("/piercings/order", requireAdmin, piercings.orderPiercings);
 api.patch("/piercings/:id", requireAdmin, photoUpload, piercings.updatePiercing);

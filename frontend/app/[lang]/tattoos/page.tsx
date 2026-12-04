@@ -10,10 +10,11 @@ import { PageIntro } from "@/components/PageIntro";
 import { ServiceNotes } from "@/components/ServiceNotes";
 import { TattooGallery } from "@/components/TattooGallery";
 import { ArrowUpRightIcon } from "@/components/ui/Icons";
-import { getTattoos } from "@/lib/api";
+import { getTattooFilters, getTattoos } from "@/lib/api";
 import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
 import { bookPath, hasLocale, localePath } from "@/lib/i18n/config";
 import { breadcrumbData, pageMetadata } from "@/lib/seo";
+import { oneParam } from "@/lib/params";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/tattoos">): Promise<Metadata> {
   const { lang } = await params;
@@ -22,9 +23,39 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/tattoos">)
   return pageMetadata({ lang, path: "/tattoos", title: t.metaTitle, description: t.metaDescription });
 }
 
-/** The gallery, with the tattoos read from the backend when the page is requested. */
-async function Gallery({ lang, t }: { lang: Locale; t: Dictionary["tattoos"] }) {
-  return <TattooGallery lang={lang} t={t} tattoos={await getTattoos()} />;
+/**
+ * The gallery, read from the backend when the page is requested: first what
+ * its filters offer, then the tattoos the filters in the address keep (a
+ * filter that names nothing on offer, from an old link, say, is left out).
+ */
+async function Gallery({
+  lang,
+  t,
+  clearLabel,
+  searchParams,
+}: {
+  lang: Locale;
+  t: Dictionary["tattoos"];
+  clearLabel: string;
+  searchParams: PageProps<"/[lang]/tattoos">["searchParams"];
+}) {
+  const query = await searchParams;
+  const { artists, styles } = await getTattooFilters();
+  const artist = artists.find((a) => a.slug === oneParam(query.artist))?.slug;
+  const style = styles.find((s) => s.id === oneParam(query.style))?.id;
+  const tattoos = await getTattoos({ artist, style });
+  return (
+    <TattooGallery
+      lang={lang}
+      t={t}
+      clearLabel={clearLabel}
+      tattoos={tattoos}
+      artists={artists}
+      styles={styles}
+      artist={artist}
+      style={style}
+    />
+  );
 }
 
 /** Shown while the tattoos load: the filter bar's outline and a few empty tiles. */
@@ -41,7 +72,7 @@ function GallerySkeleton() {
   );
 }
 
-export default async function TattoosPage() {
+export default async function TattoosPage({ searchParams }: PageProps<"/[lang]/tattoos">) {
   const { lang, dict } = await getDictionary();
   const t = dict.tattoos;
 
@@ -68,7 +99,7 @@ export default async function TattoosPage() {
           />
 
           <Suspense fallback={<GallerySkeleton />}>
-            <Gallery lang={lang} t={t} />
+            <Gallery lang={lang} t={t} clearLabel={dict.common.clearFilters} searchParams={searchParams} />
           </Suspense>
 
           <ServiceNotes lang={lang} id="styles" notes={t.notes} />

@@ -11,6 +11,7 @@ export const en = {
     bookNow: "Book Now",
     bookAppointment: "Book an Appointment",
     ourArtists: "Our Artists",
+    clearFilters: "Clear filters",
   },
   nav: {
     mainAria: "Main",

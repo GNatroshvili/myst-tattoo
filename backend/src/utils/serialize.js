@@ -37,7 +37,7 @@ export const artist = (doc, extra = {}) => ({
 });
 
 /** The few artist details shown beside a tattoo. */
-const artistBrief = (doc) =>
+export const artistBrief = (doc) =>
   doc && doc.nickname
     ? { id: String(doc._id), slug: doc.slug, nickname: both(doc.nickname), photo: image(doc.photo) }
     : null;
