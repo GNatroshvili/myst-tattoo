@@ -1,109 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import type { Style, Tattoo } from "@/lib/types";
 import type { PanelProps } from "./AdminApp";
 import { api, form, json } from "./api";
 import { shrinkPhoto } from "./shrink";
-import { ChevronDownIcon, StarIcon } from "../ui/Icons";
+import { StarIcon } from "../ui/Icons";
+import { CheckPicker, type CheckOption } from "./CheckPicker";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb } from "./ui";
 import { sendPicked } from "./upload";
 
-/**
- * A drop-down of the styles with a tick box for each: a tattoo can have
- * several. Closed, it shows the picked ones. `onToggle` gets the ids that
- * would be picked after the click, in the order of the style list. With
- * `keepOne`, the last picked style cannot be unticked.
- */
-function StylePicker({
-  styles,
-  picked,
-  onToggle,
-  disabled,
-  keepOne,
-  label,
-}: {
-  styles: Style[];
-  picked: ReadonlySet<string>;
-  onToggle: (ids: string[]) => void;
-  disabled?: boolean;
-  keepOne?: boolean;
-  /** what the field is, for screen readers */
-  label: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const list = useId();
-  const names = styles.filter((s) => picked.has(s.id)).map((s) => s.name.ka);
-
-  // a click anywhere else, or Escape, closes it
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-
-  return (
-    <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={list}
-        aria-label={`${label}: ${names.join(", ") || "არჩეული არ არის"}`}
-        onClick={() => setOpen((o) => !o)}
-        className="field flex min-h-[46px] items-center py-2.5 pl-3.5 pr-10 text-left"
-      >
-        <span className={names.length ? "" : "text-faint"}>{names.length ? names.join(", ") : "აირჩიე სტილები"}</span>
-        <ChevronDownIcon
-          className={`pointer-events-none absolute right-4 top-[19px] h-2 w-[11px] text-cream transition-transform ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-      {open && (
-        <div
-          id={list}
-          role="group"
-          aria-label={label}
-          className="absolute left-0 right-0 z-20 mt-1.5 max-h-72 min-w-[200px] overflow-y-auto rounded-[10px] border border-cream/22 bg-ink p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
-        >
-          {styles.map((style) => {
-            const on = picked.has(style.id);
-            const locked = on && keepOne && picked.size === 1;
-            return (
-              <label
-                key={style.id}
-                title={locked ? "ტატუს ერთი სტილი მაინც უნდა ჰქონდეს" : undefined}
-                className={`flex min-h-11 items-center gap-2.5 rounded-[8px] px-2.5 text-[15px] leading-5 text-cream ${
-                  disabled || locked ? "cursor-default" : "cursor-pointer hover:bg-raised"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={disabled || locked}
-                  onChange={() =>
-                    onToggle(styles.filter((s) => (s.id === style.id ? !on : picked.has(s.id))).map((s) => s.id))
-                  }
-                  className="h-[18px] w-[18px] shrink-0 accent-gold disabled:opacity-60"
-                />
-                {style.name.ka}
-              </label>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
+/** The styles as CheckPicker's choices. */
+const styleOptions = (styles: Style[]): CheckOption[] => styles.map((s) => ({ id: s.id, label: s.name.ka }));
 
 /**
  * One tattoo in the grid: its photo, with its styles, its artist and whether
@@ -159,10 +67,12 @@ function TattooCard({
         onChange={(featured) => void change({ featured })}
       />
       {tattoo.styles.length === 0 && <Notice kind="error">სტილი არ აქვს: აირჩიე ერთი მაინც.</Notice>}
-      <StylePicker
+      <CheckPicker
         keepOne
+        keepOneTitle="ტატუს ერთი სტილი მაინც უნდა ჰქონდეს"
         label="სტილები"
-        styles={styles}
+        placeholder="აირჩიე სტილები"
+        options={styleOptions(styles)}
         picked={picked}
         disabled={busy}
         onToggle={(ids) => {
@@ -315,7 +225,13 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
               <span className="field-label mb-2">
                 სტილები * <span className="font-light text-muted">(ერთი ან რამდენიმე)</span>
               </span>
-              <StylePicker styles={styles} picked={new Set(chosenStyles)} onToggle={setPicked} label="სტილები" />
+              <CheckPicker
+                options={styleOptions(styles)}
+                picked={new Set(chosenStyles)}
+                onToggle={setPicked}
+                label="სტილები"
+                placeholder="აირჩიე სტილები"
+              />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

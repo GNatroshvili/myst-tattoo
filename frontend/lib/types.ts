@@ -62,12 +62,15 @@ export type PiercingZone = {
   places: PiercingPlace[];
 };
 
+/** A place a piercing sits in, with its zone (null only if the zone was deleted). */
+export type PiercingPlaceBrief = { id: string; name: Localized; zone: { id: string; name: Localized } | null };
+
 /** A photo of a piercing done at the studio. */
 export type Piercing = {
   id: string;
   image: Photo;
-  /** where it sits; null only if its place was deleted from under it */
-  place: { id: string; name: Localized; zone: { id: string; name: Localized } | null } | null;
+  /** where it sits: one place or more, in the order the admin panel set them */
+  places: PiercingPlaceBrief[];
   /** null until the piercing is attached to an artist */
   artist: ArtistBrief | null;
   createdAt: string;

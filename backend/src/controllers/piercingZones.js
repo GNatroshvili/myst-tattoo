@@ -1,4 +1,4 @@
-import { Piercing } from "../models/Piercing.js";
+import { Piercing, inPlaces, placeIds } from "../models/Piercing.js";
 import { PiercingPlace } from "../models/PiercingPlace.js";
 import { PiercingZone } from "../models/PiercingZone.js";
 import { HttpError, badRequest, bilingual, isId, notFound, text } from "../utils/http.js";
@@ -43,9 +43,18 @@ async function findPlace(id) {
 /** A zone as the API sends it: with its places, each with how many photos use it. */
 async function zoneWithPlaces(zone) {
   const places = await PiercingPlace.find({ zone: zone._id }).sort({ createdAt: 1 });
+  const ids = places.map((p) => p._id);
+  // a piercing counts once for each of its places (older ones have only `place`)
   const counts = await Piercing.aggregate([
-    { $match: { place: { $in: places.map((p) => p._id) } } },
-    { $group: { _id: "$place", n: { $sum: 1 } } },
+    { $match: inPlaces(ids) },
+    {
+      $project: {
+        sits: { $cond: [{ $gt: [{ $size: { $ifNull: ["$places", []] } }, 0] }, "$places", ["$place"]] },
+      },
+    },
+    { $unwind: "$sits" },
+    { $match: { sits: { $in: ids } } },
+    { $group: { _id: "$sits", n: { $sum: 1 } } },
   ]);
   const used = new Map(counts.map((c) => [String(c._id), c.n]));
   return serialize.piercingZone(
@@ -72,15 +81,37 @@ export async function updateZone(req, res) {
   res.json(await zoneWithPlaces(zone));
 }
 
-/** Deletes a zone and its places, unless piercing photos still sit in one of them. */
+/**
+ * Takes `ids` off the piercings that sit in them, unless that would leave one
+ * with no place at all: then nothing changes and the answer is the number of
+ * such piercings. 0 when it went ahead.
+ */
+async function takePlacesOff(ids) {
+  const gone = new Set(ids.map(String));
+  const piercings = await Piercing.find(inPlaces(ids));
+  const rest = piercings.map((piercing) => placeIds(piercing).filter((id) => !gone.has(String(id))));
+  const stranded = rest.filter((places) => places.length === 0).length;
+  if (stranded > 0) return stranded;
+  for (const [i, piercing] of piercings.entries()) {
+    piercing.places = rest[i];
+    piercing.place = rest[i][0];
+    await piercing.save();
+  }
+  return 0;
+}
+
+/**
+ * Deletes a zone and its places. Piercing photos that also sit somewhere else
+ * lose these places; a photo that sits only in this zone stops it.
+ */
 export async function deleteZone(req, res) {
   const zone = await findZone(req.params.id);
   const places = await PiercingPlace.find({ zone: zone._id }).select("_id");
-  const inUse = await Piercing.countDocuments({ place: { $in: places.map((p) => p._id) } });
+  const inUse = await takePlacesOff(places.map((p) => p._id));
   if (inUse > 0) {
     throw new HttpError(
       409,
-      `Places in this zone are used by ${inUse} piercing photo(s). Move or delete them first.`,
+      `${inUse} piercing photo(s) sit only in this zone. Move or delete them first.`,
       "zone_in_use",
       { piercings: inUse }
     );
@@ -105,14 +136,17 @@ export async function updatePlace(req, res) {
   res.json(await zoneWithPlaces(await findZone(String(place.zone))));
 }
 
-/** A place that piercing photos still use cannot be deleted. */
+/**
+ * Deletes a place. Piercing photos that also sit somewhere else lose it; a
+ * photo for which it is the only place stops it.
+ */
 export async function deletePlace(req, res) {
   const place = await findPlace(req.params.id);
-  const inUse = await Piercing.countDocuments({ place: place._id });
+  const inUse = await takePlacesOff([place._id]);
   if (inUse > 0) {
     throw new HttpError(
       409,
-      `This place is used by ${inUse} piercing photo(s). Move or delete them first.`,
+      `This place is the only place of ${inUse} piercing photo(s). Give them another place first.`,
       "place_in_use",
       { piercings: inUse }
     );

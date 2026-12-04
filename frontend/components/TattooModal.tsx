@@ -12,6 +12,8 @@ type Props = {
   tattoo: Tattoo;
   /** place among the tattoos now showing, e.g. "3 / 16" */
   position: string;
+  /** on the artist's own profile, which the window then does not link to */
+  noProfileLink?: boolean;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
