@@ -10,9 +10,9 @@ import { JsonLd } from "@/components/JsonLd";
 import { JumpLink } from "@/components/JumpLink";
 import { Reveal } from "@/components/motion/Reveal";
 import { PhotoFrame } from "@/components/PhotoFrame";
+import { PiercingWorks } from "@/components/PiercingWorks";
 import { SectionDivider } from "@/components/SectionDivider";
 import { StarRule } from "@/components/StarRule";
-import { WorkTile } from "@/components/WorkTile";
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
@@ -23,7 +23,6 @@ import { getArtist } from "@/lib/api";
 import { excerpt } from "@/lib/blog";
 import { dictionaryFor, getDictionary } from "@/lib/i18n";
 import { bookPath, displayCase, hasLocale, localePath } from "@/lib/i18n/config";
-import { piercingAlt } from "@/lib/piercing";
 import { artistData, breadcrumbData, pageMetadata, photoImage } from "@/lib/seo";
 import { instagramHandle, localized, type Artist } from "@/lib/types";
 
@@ -225,18 +224,7 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
                 </p>
               </Reveal>
 
-              <div className="work-grid mt-9">
-                {piercings.map((piercing, i) => (
-                  <WorkTile
-                    key={piercing.id}
-                    order={i}
-                    photo={piercing.image}
-                    aria={piercingAlt(piercing, dict.piercing, lang)}
-                    title={piercing.place ? localized(piercing.place.name, lang) : ""}
-                    note={piercing.place?.zone ? localized(piercing.place.zone.name, lang) : undefined}
-                  />
-                ))}
-              </div>
+              <PiercingWorks lang={lang} t={dict.piercing} piercings={piercings} onProfile className="mt-7" />
             </section>
           )}
 

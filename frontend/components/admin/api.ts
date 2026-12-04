@@ -83,9 +83,9 @@ export function errorText(err: unknown): string {
     case "style_in_use":
       return `ეს სტილი ${err.details?.tattoos ?? "რამდენიმე"} ტატუს ერთადერთი სტილია. ჯერ მათ სხვა სტილიც მიანიჭე.`;
     case "zone_in_use":
-      return `ამ ზონის ადგილებს ${err.details?.piercings ?? "რამდენიმე"} პირსინგის ფოტო იყენებს. ჯერ ისინი სხვა ადგილზე გადაიტანე ან წაშალე.`;
+      return `${err.details?.piercings ?? "რამდენიმე"} პირსინგის ფოტოს მხოლოდ ამ ზონის ადგილები აქვს. ჯერ მათ სხვა ზონის ადგილიც მიანიჭე ან წაშალე.`;
     case "place_in_use":
-      return `ამ ადგილს ${err.details?.piercings ?? "რამდენიმე"} პირსინგის ფოტო იყენებს. ჯერ ისინი სხვა ადგილზე გადაიტანე ან წაშალე.`;
+      return `ეს ადგილი ${err.details?.piercings ?? "რამდენიმე"} პირსინგის ფოტოს ერთადერთი ადგილია. ჯერ მათ სხვა ადგილიც მიანიჭე ან წაშალე.`;
     case "topic_in_use":
       return `ამ თემას ${err.details?.posts ?? "რამდენიმე"} სტატია იყენებს. ჯერ მათ შეუცვალე თემა.`;
     case "title_both_languages":

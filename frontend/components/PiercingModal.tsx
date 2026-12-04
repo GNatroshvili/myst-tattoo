@@ -2,8 +2,8 @@
 
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
-import { piercingAlt } from "@/lib/piercing";
-import { localized, type Piercing } from "@/lib/types";
+import { piercingAlt, piercingPlaces, piercingZones } from "@/lib/piercing";
+import type { Piercing } from "@/lib/types";
 import { WorkModal } from "./WorkModal";
 
 type Props = {
@@ -12,6 +12,8 @@ type Props = {
   piercing: Piercing;
   /** place among the piercings now showing, e.g. "3 / 16" */
   position: string;
+  /** on the artist's own profile, which the window then does not link to */
+  noProfileLink?: boolean;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -24,7 +26,7 @@ type Props = {
  */
 export function PiercingModal({ lang, t, piercing, ...rest }: Props) {
   const m = t.modal;
-  const { place } = piercing;
+  const zones = piercingZones(piercing, lang);
 
   return (
     <WorkModal
@@ -42,9 +44,9 @@ export function PiercingModal({ lang, t, piercing, ...rest }: Props) {
       id={piercing.id}
       photo={piercing.image}
       alt={piercingAlt(piercing, t, lang)}
-      // "Ear" over "Helix"; a place outside any zone is simply the "Placement"
-      label={place?.zone ? localized(place.zone.name, lang) : m.placeLabel}
-      heading={place ? localized(place.name, lang) : ""}
+      // "Ear" over "Helix / Lobe"; places outside any zone are simply the "Placement"
+      label={zones || m.placeLabel}
+      heading={piercingPlaces(piercing, lang)}
       artist={piercing.artist}
       // the booking form opens with "Piercing" picked
       service="piercing"

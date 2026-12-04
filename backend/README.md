@@ -106,13 +106,14 @@ The piercing page has a price list and a gallery:
 
 - A **zone** is a part of the body ("Ear", "Face"). Inside it are **places**
   ("Eyebrow", "Nose", "Lip"), each with a price and an optional note.
-- A **piercing** is a photo of work done at the studio. It sits in a place
-  (which gives its zone) and can be attached to an artist.
+- A **piercing** is a photo of work done at the studio. It sits in one place
+  or more (each gives its zone) and can be attached to an artist.
 - There is no separate kind of artist for piercing: a piercer is an artist
   with piercings attached, listed with everyone else. An artist's record
   carries `piercingCount`, and their profile their `piercings`.
-- A place that photos use cannot be deleted, nor can a zone with such a place;
-  an unused zone is deleted together with its places.
+- Deleting a place takes it off the photos that also sit somewhere else; it
+  is refused (409 `place_in_use`) while it is a photo's only place. A zone is
+  deleted together with its places, on the same terms (409 `zone_in_use`).
 
 ## Endpoints
 
@@ -139,10 +140,10 @@ The piercing page has a price list and a gallery:
 | GET | `/api/piercing/zones` | | All zones, each with its `places` (name, note, price) |
 | POST | `/api/piercing/zones` | yes | `{ name: { en, ka } }` |
 | PATCH | `/api/piercing/zones/:id` | yes | `{ name: { en, ka } }` |
-| DELETE | `/api/piercing/zones/:id` | yes | With its places; refused (409) while photos use them |
+| DELETE | `/api/piercing/zones/:id` | yes | With its places; refused (409) while a photo sits only in them |
 | POST | `/api/piercing/zones/:id/places` | yes | `{ name: { en, ka }, note: { en, ka }, price }` → the zone with its places |
 | PATCH | `/api/piercing/places/:id` | yes | Any of `name`, `note`, `price` |
-| DELETE | `/api/piercing/places/:id` | yes | Refused (409) while photos use the place |
+| DELETE | `/api/piercing/places/:id` | yes | Refused (409) while it is a photo's only place |
 | GET | `/api/blog/topics` | | Blog topics in the order they were added, each with `postCount` |
 | POST | `/api/blog/topics` | yes | JSON: `name: { ka, en }` |
 | PATCH | `/api/blog/topics/:id` | yes | JSON: `name: { ka, en }` |
@@ -175,16 +176,18 @@ The piercing page has a price list and a gallery:
 | PUT | `/api/privacy` | yes | JSON: `body: { ka, en }` (at least one). An empty line separates paragraphs; a line that begins with `#` is a heading |
 | DELETE | `/api/privacy` | yes | Drops the saved text: the page goes back to the standard one |
 | GET | `/api/piercings` | | All piercing photos, newest first; `?limit=4` |
-| POST | `/api/piercings` | yes | Form: `photo`, `place`, `artist` (optional) |
-| PATCH | `/api/piercings/:id` | yes | `place`, `artist` ("" detaches), `photo` |
+| POST | `/api/piercings` | yes | Form: `photo`, `places`, `artist` (optional) |
+| PATCH | `/api/piercings/:id` | yes | `places`, `artist` ("" detaches), `photo` |
 | DELETE | `/api/piercings/:id` | yes | Also deletes the photo files |
 
-`styles`, `tattoos` and `piercings` are lists of ids, sent as a JSON array in one
+`styles`, `places`, `tattoos` and `piercings` are lists of ids, sent as a JSON array in one
 form field. `tattoos` and `piercings` set exactly which works belong to the artist. A
 tattoo can have several styles: the API sends them as `styles`. Each tattoo
 also keeps `style`, the first of them, which is all that tattoos saved before
 this change have (they count as having that one style); a single `style` is
-still accepted in place of `styles`. Errors come back as
+still accepted in place of `styles`. A piercing's places work the same way:
+`places`, with `place` the first of them (and all that older piercings have),
+and a single `place` accepted in place of `places`. Errors come back as
 `{ message, code }`. A save that meets another save of the same thing at the same
 moment is answered 409 with the code `conflict`; it goes through when made again.
 

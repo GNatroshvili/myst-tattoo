@@ -1,18 +1,26 @@
 import { Piercing } from "../models/Piercing.js";
 import { PiercingPlace } from "../models/PiercingPlace.js";
-import { badRequest, isId, notFound } from "../utils/http.js";
+import { badRequest, isId, list, notFound } from "../utils/http.js";
 import { discardImage, saveImage } from "../utils/images.js";
 import { readArtist } from "../utils/refs.js";
 import * as serialize from "../utils/serialize.js";
 
 /** Photos of piercings done at the studio. */
 
-/** The place a piercing sits in; it has to be one from the price list. */
-async function readPlace(value) {
-  if (!isId(value) || !(await PiercingPlace.exists({ _id: value }))) {
-    throw badRequest("Choose where the piercing sits");
+/**
+ * Where the piercing sits, from the form: `places`, a list of one or more
+ * place ids from the price list (a single id is taken as a list of one), or
+ * `place`, the one id older versions of the admin panel send. Undefined when
+ * neither was sent.
+ */
+async function readPlaces(body) {
+  const ids = list(body.places ?? body.place, "Places");
+  if (ids === undefined) return undefined;
+  if (ids.length === 0) throw badRequest("Choose where the piercing sits");
+  if (!ids.every(isId) || (await PiercingPlace.countDocuments({ _id: { $in: ids } })) !== ids.length) {
+    throw badRequest("One of the chosen places does not exist");
   }
-  return value;
+  return ids;
 }
 
 async function findPiercing(id) {
@@ -21,9 +29,12 @@ async function findPiercing(id) {
   return piercing;
 }
 
-/** With the place (and the place's zone) and the artist filled in. */
+/** With the places (and each place's zone) and the artist filled in. */
 export const populatedPiercings = (query) =>
-  query.populate({ path: "place", populate: { path: "zone" } }).populate("artist");
+  query
+    .populate({ path: "places", populate: { path: "zone" } })
+    .populate({ path: "place", populate: { path: "zone" } })
+    .populate("artist");
 
 /** Every piercing, newest first. `?limit=4` returns only the first few. */
 export async function listPiercings(req, res) {
@@ -34,14 +45,15 @@ export async function listPiercings(req, res) {
 
 export async function createPiercing(req, res) {
   if (!req.file) throw badRequest("Upload the piercing's photo");
-  const place = await readPlace(req.body.place);
+  const places = await readPlaces(req.body);
+  if (!places) throw badRequest("Choose where the piercing sits");
   const artist = req.body.artist === undefined ? null : await readArtist(req.body.artist);
 
   // everything is valid: only now touch the disk and the database
   const image = await saveImage(req.file.buffer);
   let piercing;
   try {
-    piercing = await Piercing.create({ image, place, artist });
+    piercing = await Piercing.create({ image, places, place: places[0], artist });
   } catch (err) {
     await discardImage(image);
     throw err;
@@ -52,7 +64,11 @@ export async function createPiercing(req, res) {
 /** Changes only the fields that were sent; a new photo replaces the old one. */
 export async function updatePiercing(req, res) {
   const piercing = await findPiercing(req.params.id);
-  if (req.body.place !== undefined) piercing.place = await readPlace(req.body.place);
+  const places = await readPlaces(req.body);
+  if (places) {
+    piercing.places = places;
+    piercing.place = places[0];
+  }
   if (req.body.artist !== undefined) piercing.artist = await readArtist(req.body.artist);
 
   // everything is valid: only now touch the disk and the database

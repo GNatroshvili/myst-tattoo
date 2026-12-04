@@ -4,6 +4,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import type { Piercing, PiercingPlace, PiercingZone } from "@/lib/types";
 import type { PanelProps } from "./AdminApp";
 import { api, form, json } from "./api";
+import { CheckPicker, type CheckOption } from "./CheckPicker";
 import { shrinkPhoto } from "./shrink";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb } from "./ui";
 import { sendPicked } from "./upload";
@@ -33,24 +34,9 @@ function useAction({ reload, explain }: Actions) {
   return { busy, error, run };
 }
 
-/** Every place as a drop-down's choices, grouped under its zone. */
-function PlaceOptions({ zones }: { zones: PiercingZone[] }) {
-  return (
-    <>
-      {zones
-        .filter((zone) => zone.places.length > 0)
-        .map((zone) => (
-          <optgroup key={zone.id} label={zone.name.ka}>
-            {zone.places.map((place) => (
-              <option key={place.id} value={place.id}>
-                {place.name.ka}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-    </>
-  );
-}
+/** Every place as CheckPicker's choices, grouped under its zone. */
+const placeOptions = (zones: PiercingZone[]): CheckOption[] =>
+  zones.flatMap((zone) => zone.places.map((place) => ({ id: place.id, label: place.name.ka, group: zone.name.ka })));
 
 const input = "field h-[46px] min-w-0 px-3.5";
 /** two names side by side, then the price, then the buttons; they wrap on a phone */
@@ -389,7 +375,7 @@ function ZonesCard({ zones, ...actions }: { zones: PiercingZone[] } & Actions) {
   );
 }
 
-/** One piercing photo in the grid, with its place and artist changeable in place. */
+/** One piercing photo in the grid, with its places and artist changeable in place. */
 function PiercingCard({
   piercing,
   zones,
@@ -397,8 +383,11 @@ function PiercingCard({
   ...actions
 }: { piercing: Piercing } & Pick<PanelProps, "zones" | "artists"> & Actions) {
   const { busy, error, run } = useAction(actions);
-  const change = (fields: { place?: string; artist?: string }) =>
+  const change = (fields: { places?: string[]; artist?: string }) =>
     run(() => api(`/piercings/${piercing.id}`, json("PATCH", fields)));
+  // shown at once while the change is on its way, so a quick second click builds on the first
+  const [pending, setPending] = useState<string[] | null>(null);
+  const picked = new Set(pending ?? piercing.places.map((place) => place.id));
 
   return (
     <li className="flex flex-col gap-2.5 rounded-[14px] border border-cream/14 bg-ink p-2.5">
@@ -411,15 +400,20 @@ function PiercingCard({
       >
         <Thumb photo={piercing.image} />
       </a>
-      <Select
-        aria-label="ადგილი"
+      {piercing.places.length === 0 && <Notice kind="error">ადგილი არ აქვს: აირჩიე ერთი მაინც.</Notice>}
+      <CheckPicker
+        keepOne
+        keepOneTitle="პირსინგს ერთი ადგილი მაინც უნდა ჰქონდეს"
+        label="ადგილები"
+        placeholder="აირჩიე ადგილები"
+        options={placeOptions(zones)}
+        picked={picked}
         disabled={busy}
-        value={piercing.place?.id ?? ""}
-        onChange={(e) => void change({ place: e.target.value })}
-      >
-        {!piercing.place && <option value="">— ადგილი —</option>}
-        <PlaceOptions zones={zones} />
-      </Select>
+        onToggle={(ids) => {
+          setPending(ids);
+          void change({ places: ids }).finally(() => setPending(null));
+        }}
+      />
       <Select
         aria-label="არტისტი"
         disabled={busy}
@@ -449,7 +443,7 @@ function PiercingCard({
  */
 export function PiercingPanel({ zones, piercings, artists, reload, explain }: PanelProps) {
   const [files, setFiles] = useState<File[]>([]);
-  const [place, setPlace] = useState("");
+  const [places, setPlaces] = useState<string[]>([]);
   const [artist, setArtist] = useState("");
   /** "2 / 5" while photos are going up */
   const [progress, setProgress] = useState("");
@@ -465,12 +459,14 @@ export function PiercingPanel({ zones, piercings, artists, reload, explain }: Pa
   // the artist filter offers only artists who have piercings
   const piercers = artists.filter((a) => piercings.some((piercing) => piercing.artist?.id === a.id));
 
-  // A choice whose option is no longer in its list counts as not made: the
+  // A choice whose option is no longer in its list counts as not made: a
   // place was deleted in the price list above, the artist was deleted, or the
   // piercer's last photo went to someone else. The drop-downs are given these
   // values, so they show what the form really holds, not their first option
   // standing in for a choice that is gone.
-  const chosenPlace = zones.some((zone) => zone.places.some((p) => p.id === place)) ? place : "";
+  const chosenPlaces = placeOptions(zones)
+    .filter((option) => places.includes(option.id))
+    .map((option) => option.id);
   const chosenArtist = artists.some((a) => a.id === artist) ? artist : "";
   const filter = show === "all" || show === "none" || piercers.some((a) => a.id === show) ? show : "all";
   // and the filter forgets it, or it would switch itself back on with that piercer's next photo
@@ -480,13 +476,17 @@ export function PiercingPanel({ zones, piercings, artists, reload, explain }: Pa
     event.preventDefault();
     setError("");
     setDone("");
+    if (chosenPlaces.length === 0) {
+      setError("აირჩიე ერთი ადგილი მაინც.");
+      return;
+    }
     const { sent, left, problem } = await sendPicked(
       picker,
       files,
       async (file) => {
         const body = new FormData();
         body.set("photo", await shrinkPhoto(file));
-        body.set("place", chosenPlace);
+        body.set("places", JSON.stringify(chosenPlaces));
         body.set("artist", chosenArtist);
         await api("/piercings", form("POST", body));
       },
@@ -511,7 +511,7 @@ export function PiercingPanel({ zones, piercings, artists, reload, explain }: Pa
       <Card>
         <CardTitle>პირსინგის ფოტოს დამატება</CardTitle>
         <Hint className="mt-1.5">
-          სტუდიაში შესრულებული პირსინგების ფოტოები. თითოეულს მიუთითე ადგილი და არტისტი — ფოტო გამოჩნდება
+          სტუდიაში შესრულებული პირსინგების ფოტოები. თითოეულს მიუთითე ადგილი (ერთი ან რამდენიმე) და არტისტი — ფოტო გამოჩნდება
           პირსინგის გვერდზე და არტისტის პროფილზე, საიტის ორივე ენაზე.
         </Hint>
         {!hasPlaces ? (
@@ -539,20 +539,21 @@ export function PiercingPanel({ zones, piercings, artists, reload, explain }: Pa
               </label>
               <Hint id={photoHint} className="mt-2">
                 JPEG, PNG, WebP ან AVIF. რამდენიმე ფოტოს ერთად არჩევაც შეიძლება —
-                ყველას ქვემოთ არჩეული ადგილი და არტისტი მიენიჭება.
+                ყველას ქვემოთ არჩეული ადგილები და არტისტი მიენიჭება.
               </Hint>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label>
-                <span className="field-label mb-2">ადგილი *</span>
-                <Select required value={chosenPlace} onChange={(e) => setPlace(e.target.value)}>
-                  <option value="" disabled>
-                    აირჩიე ადგილი
-                  </option>
-                  <PlaceOptions zones={zones} />
-                </Select>
-              </label>
+              <div>
+                <span className="field-label mb-2">ადგილები *</span>
+                <CheckPicker
+                  options={placeOptions(zones)}
+                  picked={new Set(chosenPlaces)}
+                  onToggle={setPlaces}
+                  label="ადგილები"
+                  placeholder="აირჩიე ადგილები"
+                />
+              </div>
               <div>
                 <label className="block">
                   <span className="field-label mb-2">არტისტი</span>

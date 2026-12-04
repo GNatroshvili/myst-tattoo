@@ -44,6 +44,8 @@ type Props = {
   heading: string;
   /** who did it; without one that part is left out */
   artist: ArtistBrief | null;
+  /** on the artist's own profile: their name and photo stay, the link to the profile goes */
+  noProfileLink?: boolean;
   /** the service the booking form opens on; without one it is the form's first, the tattoo consultation */
   service?: BookService;
   /** place among the pieces now showing, e.g. "3 / 16" */
@@ -78,6 +80,7 @@ export function WorkModal({
   label,
   heading,
   artist,
+  noProfileLink = false,
   service,
   position,
   onClose,
@@ -204,13 +207,15 @@ export function WorkModal({
                 </span>
                 <div className="min-w-0">
                   <p className="text-[19px] font-medium leading-6 text-cream">{localized(artist.nickname, lang)}</p>
-                  <Link
-                    href={localePath(lang, `/artists/${artist.slug}`)}
-                    className="link-arrow min-h-11 gap-2.5 text-[15px]"
-                  >
-                    {copy.viewProfile}
-                    <ArrowRightIcon className="h-3 w-[18px]" />
-                  </Link>
+                  {!noProfileLink && (
+                    <Link
+                      href={localePath(lang, `/artists/${artist.slug}`)}
+                      className="link-arrow min-h-11 gap-2.5 text-[15px]"
+                    >
+                      {copy.viewProfile}
+                      <ArrowRightIcon className="h-3 w-[18px]" />
+                    </Link>
+                  )}
                 </div>
               </div>
             </>

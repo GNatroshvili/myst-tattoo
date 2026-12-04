@@ -6,6 +6,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { hasStyle, tattooAlt, tattooStyles } from "@/lib/tattoos";
 import { localized, type Style, type Tattoo } from "@/lib/types";
 import { FilterChip } from "./FilterChip";
+import { TattooModal } from "./TattooModal";
 import { WorkTile } from "./WorkTile";
 
 type Props = {
@@ -18,10 +19,14 @@ type Props = {
 
 /**
  * An artist's own work on their profile: one row of style filters (only the
- * styles this artist has tattooed), a count, and the masonry gallery.
+ * styles this artist has tattooed), a count, and the masonry gallery. Picking
+ * a tattoo opens its details, as in the tattoo gallery, which step through
+ * what is showing.
  */
 export function ArtistWorks({ lang, t, tattoosCopy, tattoos }: Props) {
   const [style, setStyle] = useState("all");
+  /** position, among the tattoos showing, of the one whose details are open */
+  const [open, setOpen] = useState<number | null>(null);
 
   if (tattoos.length === 0) {
     return <p className="mt-9 text-center text-[16px] font-light leading-6 text-muted">{t.noWorks}</p>;
@@ -30,6 +35,7 @@ export function ArtistWorks({ lang, t, tattoosCopy, tattoos }: Props) {
   const styles = new Map<string, Style>();
   for (const tattoo of tattoos) for (const s of tattoo.styles) if (!styles.has(s.id)) styles.set(s.id, s);
   const shown = tattoos.filter((tattoo) => hasStyle(tattoo, style));
+  const opened = open !== null && open < shown.length ? shown[open] : null;
   const countLabel =
     shown.length === 1 ? t.countOne : t.countMany.replace("{count}", String(shown.length));
 
@@ -56,11 +62,26 @@ export function ArtistWorks({ lang, t, tattoosCopy, tattoos }: Props) {
             key={tattoo.id}
             order={i}
             photo={tattoo.image}
-            aria={tattooAlt(tattoo, tattoosCopy, lang)}
+            aria={`${tattoosCopy.modal.open}: ${tattooAlt(tattoo, tattoosCopy, lang)}`}
+            alt={tattooAlt(tattoo, tattoosCopy, lang)}
             title={tattooStyles(tattoo, lang)}
+            onOpen={() => setOpen(i)}
           />
         ))}
       </div>
+
+      {opened && open !== null && (
+        <TattooModal
+          lang={lang}
+          t={tattoosCopy}
+          tattoo={opened}
+          position={`${open + 1} / ${shown.length}`}
+          noProfileLink
+          onClose={() => setOpen(null)}
+          onPrev={() => setOpen((at) => (at === null ? at : (at - 1 + shown.length) % shown.length))}
+          onNext={() => setOpen((at) => (at === null ? at : (at + 1) % shown.length))}
+        />
+      )}
     </>
   );
 }

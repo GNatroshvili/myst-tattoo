@@ -162,7 +162,7 @@ function ArtistForm({ artist: opened, styles, tattoos, piercings, reload, explai
   const piercingWorks: Work[] = piercings.map((piercing) => ({
     id: piercing.id,
     image: piercing.image,
-    caption: piercing.place?.name.ka ?? "პირსინგი",
+    caption: piercing.places.map((place) => place.name.ka).join(" / ") || "პირსინგი",
     artist: piercing.artist,
   }));
   /** the tattoos and the piercings ticked for this artist, as the lists are now */

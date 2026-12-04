@@ -1,3 +1,4 @@
+import { placeIds } from "../models/Piercing.js";
 import { styleIds } from "../models/Tattoo.js";
 import { fileUrl } from "./storage.js";
 
@@ -67,13 +68,19 @@ const placeBrief = (doc) =>
       }
     : null;
 
-export const piercing = (doc) => ({
-  id: String(doc._id),
-  image: image(doc.image),
-  place: placeBrief(doc.place),
-  artist: artistBrief(doc.artist),
-  createdAt: doc.createdAt,
-});
+export const piercing = (doc) => {
+  /** one or more, in the order the admin panel set them; a deleted one is left out */
+  const places = placeIds(doc).map(placeBrief).filter(Boolean);
+  return {
+    id: String(doc._id),
+    image: image(doc.image),
+    places,
+    /** the first of them, for older copies of the site; null when there is none */
+    place: places[0] ?? null,
+    artist: artistBrief(doc.artist),
+    createdAt: doc.createdAt,
+  };
+};
 
 /** A blog topic; `extra` carries how many articles it has, where that is known. */
 export const blogTopic = (doc, extra = {}) => ({
