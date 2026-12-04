@@ -30,6 +30,9 @@ export async function saveOrder(Model, ids, code) {
   }
 }
 
+/** The admin panel's order of artists; those it has not placed first, oldest first. */
+export const ARTIST_ORDER = { position: 1, createdAt: 1 };
+
 /** The next position at the end of the list, or undefined while no order is set. */
 export async function nextPosition(Model) {
   const last = await Model.findOne({ position: { $ne: null } }).sort({ position: -1 }).select("position");

@@ -14,7 +14,8 @@ import { PiercingWorks } from "@/components/PiercingWorks";
 import { SectionDivider } from "@/components/SectionDivider";
 import { ServiceNotes } from "@/components/ServiceNotes";
 import { ArrowUpRightIcon } from "@/components/ui/Icons";
-import { getPiercings, getPiercingZones } from "@/lib/api";
+import { getPiercingFilters, getPiercings, getPiercingZones } from "@/lib/api";
+import { oneParam } from "@/lib/params";
 import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
 import { bookPath, displayCase, hasLocale } from "@/lib/i18n/config";
 import { breadcrumbData, pageMetadata } from "@/lib/seo";
@@ -58,13 +59,25 @@ function PricesSkeleton() {
   );
 }
 
-/** The gallery, with the photos read from the backend when the page is requested. */
-async function Works({ lang, t }: Copy) {
-  const piercings = await getPiercings();
-  if (piercings.length === 0) {
+/**
+ * The gallery, read from the backend when the page is requested: the zones
+ * its filter offers, then the photos the zone in the address keeps (a zone
+ * not on offer, from an old link, say, is left out).
+ */
+async function Works({
+  lang,
+  t,
+  clearLabel,
+  searchParams,
+}: Copy & { clearLabel: string; searchParams: PageProps<"/[lang]/piercing">["searchParams"] }) {
+  const query = await searchParams;
+  const zones = await getPiercingFilters();
+  const zone = zones.find((z) => z.id === oneParam(query.zone))?.id;
+  const piercings = await getPiercings({ zone });
+  if (piercings.length === 0 && !zone) {
     return <EmptyNote lang={lang} title={t.worksEmptyTitle} text={t.worksEmptyText} className="mt-9" />;
   }
-  return <PiercingWorks lang={lang} t={t} piercings={piercings} />;
+  return <PiercingWorks lang={lang} t={t} clearLabel={clearLabel} piercings={piercings} zones={zones} zone={zone} />;
 }
 
 /** Shown while the photos load: a few empty tiles. */
@@ -78,7 +91,7 @@ function WorksSkeleton() {
   );
 }
 
-export default async function PiercingPage() {
+export default async function PiercingPage({ searchParams }: PageProps<"/[lang]/piercing">) {
   const { lang, dict } = await getDictionary();
   const t = dict.piercing;
 
@@ -119,7 +132,7 @@ export default async function PiercingPage() {
             </Reveal>
 
             <Suspense fallback={<WorksSkeleton />}>
-              <Works lang={lang} t={t} />
+              <Works lang={lang} t={t} clearLabel={dict.common.clearFilters} searchParams={searchParams} />
             </Suspense>
           </section>
 

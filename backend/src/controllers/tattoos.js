@@ -3,7 +3,9 @@ import { Tattoo } from "../models/Tattoo.js";
 import { badRequest, flag, isId, list, notFound } from "../utils/http.js";
 import { discardImage, saveImage } from "../utils/images.js";
 import { readArtist } from "../utils/refs.js";
-import { saveOrder } from "../utils/order.js";
+import { readArtistFilter, readIdFilter } from "../utils/filters.js";
+import { ARTIST_ORDER, saveOrder } from "../utils/order.js";
+import { Artist } from "../models/Artist.js";
 import * as serialize from "../utils/serialize.js";
 
 /**
@@ -45,14 +47,55 @@ export async function orderTattoos(req, res) {
 export const populatedTattoos = (query) => query.populate("styles").populate("style").populate("artist");
 
 /**
- * Every tattoo, newest first. `?featured=1` keeps only the ones picked for the
- * home page; `?limit=4` returns only the first few.
+ * The query for `?artist=` (an id or a profile's slug) and `?style=` (an id);
+ * null when one of them names nothing, so that nothing matches.
+ */
+async function tattooFilter(query) {
+  const filter = {};
+  const artist = await readArtistFilter(query.artist);
+  if (artist === null) return null;
+  if (artist) filter.artist = artist;
+  const style = readIdFilter(query.style);
+  if (style === null) return null;
+  // tattoos saved before there could be several styles have only `style`
+  if (style) filter.$or = [{ styles: style }, { style }];
+  return filter;
+}
+
+/**
+ * Every tattoo, in the admin panel's order. `?artist=` and `?style=` keep
+ * only one artist's, or one style's (see tattooFilter); `?featured=1` only the
+ * ones picked for the home page; `?limit=4` returns only the first few.
  */
 export async function listTattoos(req, res) {
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 0, 0), 500);
-  const filter = flag(req.query.featured, "featured") ? { featured: true } : {};
+  const filter = await tattooFilter(req.query);
+  if (!filter) return res.json([]);
+  if (flag(req.query.featured, "featured")) filter.featured = true;
   const tattoos = await populatedTattoos(Tattoo.find(filter).sort(TATTOO_ORDER).limit(limit));
   res.json(tattoos.map(serialize.tattoo));
+}
+
+/**
+ * What the tattoo gallery's filters offer: the artists and the styles that
+ * have tattoos (with `?artist=`, that artist's), artists in the admin panel's
+ * order, styles in the order they were added.
+ */
+export async function tattooFilters(req, res) {
+  const artist = await readArtistFilter(req.query.artist);
+  if (artist === null) return res.json({ artists: [], styles: [] });
+  const match = artist ? { artist } : {};
+  const [artistIds, styleIds, firstStyleIds] = await Promise.all([
+    Tattoo.distinct("artist", match),
+    Tattoo.distinct("styles", match),
+    // tattoos saved before there could be several styles have only `style`
+    Tattoo.distinct("style", match),
+  ]);
+  const [artists, styles] = await Promise.all([
+    Artist.find({ _id: { $in: artistIds.filter(Boolean) } }).sort(ARTIST_ORDER),
+    Style.find({ _id: { $in: [...styleIds, ...firstStyleIds] } }).sort({ createdAt: 1 }),
+  ]);
+  res.json({ artists: artists.map(serialize.artistBrief), styles: styles.map(serialize.style) });
 }
 
 export async function createTattoo(req, res) {

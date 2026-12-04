@@ -5,7 +5,8 @@ import { Tattoo } from "../models/Tattoo.js";
 import { badRequest, isId, list, notFound, text } from "../utils/http.js";
 import { discardImage, saveImage } from "../utils/images.js";
 import * as serialize from "../utils/serialize.js";
-import { nextPosition, saveOrder } from "../utils/order.js";
+import { one } from "../utils/filters.js";
+import { ARTIST_ORDER, nextPosition, saveOrder } from "../utils/order.js";
 import { uniqueSlug } from "../utils/slug.js";
 import { PIERCING_ORDER, populatedPiercings } from "./piercings.js";
 import { TATTOO_ORDER, populatedTattoos } from "./tattoos.js";
@@ -101,9 +102,6 @@ const artistTattoos = (artistId) =>
 const artistPiercings = (artistId) =>
   populatedPiercings(Piercing.find({ artist: artistId }).sort(PIERCING_ORDER));
 
-/** The admin panel's order; artists it has not placed first, oldest first. */
-const ARTIST_ORDER = { position: 1, createdAt: 1 };
-
 /**
  * Every artist, each with how many tattoos and piercings they have. Tattoo
  * artists and piercers are one list, in the admin panel's order.
@@ -130,18 +128,47 @@ export async function orderArtists(req, res) {
   await listArtists(req, res);
 }
 
-/** One artist with everything they have tattooed and pierced, in the admin panel's order. */
+/** The distinct values `pick` gives across `list`, each once, in the order they first come. */
+function distinct(list, pick) {
+  const seen = new Map();
+  for (const item of list) for (const value of pick(item)) if (value && !seen.has(value.id)) seen.set(value.id, value);
+  return [...seen.values()];
+}
+
+/**
+ * One artist with everything they have tattooed and pierced, in the admin
+ * panel's order: `tattoos` and `piercings`, with how many there are of each
+ * (`tattooCount`, `piercingCount`), and what their profile's filters offer:
+ * the styles of their tattoos (`tattooStyles`) and the zones of their
+ * piercings (`piercingZones`). `?style=` keeps only the tattoos in one of
+ * those styles, `?zone=` only the piercings in one of those zones; a value
+ * that is not among them is no filter.
+ */
 export async function getArtist(req, res) {
   const artist = await findArtist(req.params.key);
   await artist.populate("styles");
-  const [tattoos, piercings] = await Promise.all([
+  const [allTattoos, allPiercings] = await Promise.all([
     artistTattoos(artist._id),
     artistPiercings(artist._id),
   ]);
+  const tattoos = allTattoos.map(serialize.tattoo);
+  const piercings = allPiercings.map(serialize.piercing);
+  const tattooStyles = distinct(tattoos, (tattoo) => tattoo.styles);
+  const piercingZones = distinct(piercings, (piercing) => piercing.places.map((place) => place.zone));
+  const style = one(req.query.style);
+  const zone = one(req.query.zone);
+  const byStyle = tattooStyles.some((s) => s.id === style);
+  const byZone = piercingZones.some((z) => z.id === zone);
   res.json(
     serialize.artist(artist, {
-      tattoos: tattoos.map(serialize.tattoo),
-      piercings: piercings.map(serialize.piercing),
+      tattoos: byStyle ? tattoos.filter((tattoo) => tattoo.styles.some((s) => s.id === style)) : tattoos,
+      piercings: byZone
+        ? piercings.filter((piercing) => piercing.places.some((place) => place.zone?.id === zone))
+        : piercings,
+      tattooCount: tattoos.length,
+      piercingCount: piercings.length,
+      tattooStyles,
+      piercingZones,
     })
   );
 }

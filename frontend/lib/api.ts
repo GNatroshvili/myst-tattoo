@@ -13,6 +13,8 @@ import type {
   Stat,
   Style,
   Tattoo,
+  TattooFilters,
+  ZoneBrief,
 } from "./types";
 
 /**
@@ -114,12 +116,23 @@ const isKey = (value: string) => /^[a-z0-9-]{1,100}$/i.test(value);
  * the backend cannot be read. Asked once per page, however many parts of the
  * page ask (its <head> and its body both do).
  */
-export const getArtist = cache((slug: string) =>
-  isKey(slug) ? read<Artist>(`/artists/${slug}`) : Promise.resolve(null),
+export const getArtist = cache((slug: string, style?: string, zone?: string) =>
+  isKey(slug) ? read<Artist>(`/artists/${slug}${query({ style, zone })}`) : Promise.resolve(null),
 );
 
-/** Every tattoo, newest first. */
-export const getTattoos = async () => (await get<Tattoo[]>("/tattoos")) ?? [];
+/** `?a=1&b=2` from the values that are set; "" when none is. */
+function query(values: Record<string, string | undefined>) {
+  const set = Object.entries(values).filter((entry): entry is [string, string] => Boolean(entry[1]));
+  return set.length ? `?${new URLSearchParams(set)}` : "";
+}
+
+/** Every tattoo in the admin panel's order; with filters, one artist's (slug) or one style's. */
+export const getTattoos = async (filters: { artist?: string; style?: string } = {}) =>
+  (await get<Tattoo[]>(`/tattoos${query(filters)}`)) ?? [];
+
+/** What the tattoo gallery's filters offer: the artists and styles that have tattoos. */
+export const getTattooFilters = async () =>
+  (await get<TattooFilters>("/tattoos/filters")) ?? { artists: [], styles: [] };
 
 /** The tattoos picked in the admin panel for the home page, newest first. */
 export const getFeaturedTattoos = async () => (await get<Tattoo[]>("/tattoos?featured=1")) ?? [];
@@ -165,7 +178,12 @@ export const getAboutSections = async () => (await get<AboutSection[]>("/about/s
 export const getPrivacy = () => read<PrivacyPolicy>("/privacy");
 
 /** Piercing photos, newest first. */
-export const getPiercings = async () => (await get<Piercing[]>("/piercings")) ?? [];
+export const getPiercings = async (filters: { zone?: string } = {}) =>
+  (await get<Piercing[]>(`/piercings${query(filters)}`)) ?? [];
+
+/** What the piercing gallery's filter offers: the zones that have piercing photos. */
+export const getPiercingFilters = async () =>
+  (await get<{ zones: ZoneBrief[] }>("/piercings/filters"))?.zones ?? [];
 
 /**
  * Everything /sitemap.xml lists that comes from the backend. Read strictly:

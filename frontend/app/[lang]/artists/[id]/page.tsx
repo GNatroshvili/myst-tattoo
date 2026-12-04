@@ -23,6 +23,7 @@ import { getArtist } from "@/lib/api";
 import { excerpt } from "@/lib/blog";
 import { dictionaryFor, getDictionary } from "@/lib/i18n";
 import { bookPath, displayCase, hasLocale, localePath } from "@/lib/i18n/config";
+import { oneParam } from "@/lib/params";
 import { artistData, breadcrumbData, pageMetadata, photoImage } from "@/lib/seo";
 import { instagramHandle, localized, type Artist } from "@/lib/types";
 
@@ -41,16 +42,27 @@ import { instagramHandle, localized, type Artist } from "@/lib/types";
 export const instant = false;
 
 /** A piercer has piercings to show and no tattoos; everyone else is a tattoo artist. */
-const isPiercer = (artist: Artist) => (artist.tattoos ?? []).length === 0 && (artist.piercings ?? []).length > 0;
+const isPiercer = (artist: Artist) => (artist.tattooCount ?? 0) === 0 && (artist.piercingCount ?? 0) > 0;
+
+/** The profile's filters from its address: `?style=` for the tattoos, `?zone=` for the piercings. */
+async function profileFilters(searchParams: PageProps<"/[lang]/artists/[id]">["searchParams"]) {
+  const query = await searchParams;
+  return { style: oneParam(query.style), zone: oneParam(query.zone) };
+}
+/** what "Clear filters" empties on a profile: both its filters */
+const PROFILE_FILTERS = ["style", "zone"];
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps<"/[lang]/artists/[id]">): Promise<Metadata> {
   const { lang, id } = await params;
   if (!hasLocale(lang)) return {};
   const dict = dictionaryFor(lang);
   const t = dict.artist;
-  const artist = await getArtist(id);
+  // the same filters as the page, so the two share one read (getArtist is cached per request)
+  const { style, zone } = await profileFilters(searchParams);
+  const artist = await getArtist(id, style, zone);
   // nobody behind the address: the page answers "not found"
   if (!artist) return { title: dict.notFound.title, robots: { index: false, follow: false } };
   const name = localized(artist.nickname, lang);
@@ -65,9 +77,11 @@ export async function generateMetadata({
   });
 }
 
-export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/[id]">) {
+export default async function ArtistPage({ params, searchParams }: PageProps<"/[lang]/artists/[id]">) {
   const { id } = await params;
-  const artist = await getArtist(id);
+  // the backend keeps only the works the filters choose; one it does not offer filters nothing
+  const filters = await profileFilters(searchParams);
+  const artist = await getArtist(id, filters.style, filters.zone);
   if (!artist) notFound();
 
   const { lang, dict } = await getDictionary();
@@ -81,11 +95,17 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
   const bio = localized(artist.bio, lang);
   const tattoos = artist.tattoos ?? [];
   const piercings = artist.piercings ?? [];
+  const tattooStyles = artist.tattooStyles ?? [];
+  const piercingZones = artist.piercingZones ?? [];
+  // a filter the backend did not offer (an old link) is not shown as picked
+  const style = tattooStyles.some((s) => s.id === filters.style) ? filters.style : undefined;
+  const zone = piercingZones.some((z) => z.id === filters.zone) ? filters.zone : undefined;
+  const hasPiercings = (artist.piercingCount ?? 0) > 0;
   // A piercer's profile shows their piercings in place of the (empty) tattoo
   // section; an artist with both gets both, tattoos first.
-  const showTattoos = tattoos.length > 0 || piercings.length === 0;
+  const showTattoos = (artist.tattooCount ?? 0) > 0 || !hasPiercings;
   const tags = artist.styles.map((style) => localized(style.name, lang));
-  if (piercings.length > 0) tags.push(dict.artists.piercingTag);
+  if (hasPiercings) tags.push(dict.artists.piercingTag);
   const styles = tags.join(" / ");
   // Next.js keeps a page in the document while another is shown, so two
   // profiles (or a profile and the piercing page) can be there together: the
@@ -200,11 +220,20 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
                 </p>
               </Reveal>
 
-              <ArtistWorks lang={lang} t={t} tattoosCopy={dict.tattoos} tattoos={tattoos} />
+              <ArtistWorks
+                lang={lang}
+                t={t}
+                tattoosCopy={dict.tattoos}
+                clearLabel={dict.common.clearFilters}
+                tattoos={tattoos}
+                styles={tattooStyles}
+                style={style}
+                pageKeys={PROFILE_FILTERS}
+              />
             </section>
           )}
 
-          {piercings.length > 0 && (
+          {hasPiercings && (
             // "See works" above jumps to the works: that is this section when there are no tattoos
             <section
               id={showTattoos ? piercingsId : worksId}
@@ -224,7 +253,17 @@ export default async function ArtistPage({ params }: PageProps<"/[lang]/artists/
                 </p>
               </Reveal>
 
-              <PiercingWorks lang={lang} t={dict.piercing} piercings={piercings} onProfile className="mt-7" />
+              <PiercingWorks
+                lang={lang}
+                t={dict.piercing}
+                clearLabel={dict.common.clearFilters}
+                piercings={piercings}
+                zones={piercingZones}
+                zone={zone}
+                pageKeys={PROFILE_FILTERS}
+                onProfile
+                className="mt-7"
+              />
             </section>
           )}
 
