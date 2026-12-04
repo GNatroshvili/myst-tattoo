@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { api, errorText, json } from "./api";
+import { PasswordInput } from "./PasswordInput";
 import { Notice } from "./ui";
 
 type Props = {
@@ -46,16 +47,14 @@ export function LoginForm({ notice, onSignedIn, onBack }: Props) {
         <label htmlFor="admin-password" className="field-label">
           პაროლი
         </label>
-        <input
+        <PasswordInput
           id="admin-password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           autoFocus
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="field h-[46px] px-3.5"
+          onChange={setPassword}
         />
 
         {(error || notice) && (

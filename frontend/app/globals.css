@@ -315,6 +315,11 @@
     font-size: 16px;
     transition: border-color 0.2s ease;
   }
+  /* PasswordInput has its own eye button: no second one from Edge */
+  .field-password::-ms-reveal,
+  .field-password::-ms-clear {
+    display: none;
+  }
   .field::placeholder {
     color: var(--color-faint);
     opacity: 1;
