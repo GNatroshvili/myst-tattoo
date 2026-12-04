@@ -7,6 +7,7 @@ import { discardImage, saveImage } from "../utils/images.js";
 import * as serialize from "../utils/serialize.js";
 import { uniqueSlug } from "../utils/slug.js";
 import { populatedPiercings } from "./piercings.js";
+import { populatedTattoos } from "./tattoos.js";
 
 /**
  * Accepts "@name", "name" or a full instagram.com address and returns the
@@ -94,7 +95,7 @@ async function findArtist(key) {
 }
 
 const artistTattoos = (artistId) =>
-  Tattoo.find({ artist: artistId }).sort({ createdAt: -1 }).populate("style").populate("artist");
+  populatedTattoos(Tattoo.find({ artist: artistId }).sort({ createdAt: -1 }));
 
 const artistPiercings = (artistId) =>
   populatedPiercings(Piercing.find({ artist: artistId }).sort({ createdAt: -1 }));

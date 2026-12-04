@@ -75,7 +75,7 @@ export function errorText(err: unknown): string {
     case "signed_out":
       return "სესია ამოიწურა და ეს მოქმედება არ შესრულდა. შედი თავიდან და გაიმეორე.";
     case "style_in_use":
-      return `ამ სტილს ${err.details?.tattoos ?? "რამდენიმე"} ტატუ იყენებს. ჯერ მათ შეუცვალე სტილი.`;
+      return `ეს სტილი ${err.details?.tattoos ?? "რამდენიმე"} ტატუს ერთადერთი სტილია. ჯერ მათ სხვა სტილიც მიანიჭე.`;
     case "zone_in_use":
       return `ამ ზონის ადგილებს ${err.details?.piercings ?? "რამდენიმე"} პირსინგის ფოტო იყენებს. ჯერ ისინი სხვა ადგილზე გადაიტანე ან წაშალე.`;
     case "place_in_use":

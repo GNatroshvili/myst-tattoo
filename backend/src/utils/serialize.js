@@ -1,3 +1,4 @@
+import { styleIds } from "../models/Tattoo.js";
 import { fileUrl } from "./storage.js";
 
 /**
@@ -137,7 +138,8 @@ export const privacy = (doc) => ({
 export const tattoo = (doc) => ({
   id: String(doc._id),
   image: image(doc.image),
-  style: style(doc.style),
+  /** one or more, in the order the admin panel set them; a deleted one is left out */
+  styles: styleIds(doc).map(style).filter(Boolean),
   artist: artistBrief(doc.artist),
   /** shown in the home page's "Featured projects" */
   featured: Boolean(doc.featured),

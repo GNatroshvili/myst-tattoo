@@ -256,6 +256,8 @@ export const en = {
     filtersAria: "Filters",
     artistLabel: "Artist",
     styleLabel: "Style",
+    /** over a tattoo's styles in its details, when it has more than one */
+    stylesLabel: "Styles",
     allArtists: "All artists",
     allStyles: "All styles",
     countOne: "Showing 1 tattoo",

@@ -34,8 +34,8 @@ export type ArtistBrief = {
 export type Tattoo = {
   id: string;
   image: Photo;
-  /** null only if the style was deleted from under it */
-  style: Style | null;
+  /** one or more, in the admin panel's order (empty only if they were all deleted from under it) */
+  styles: Style[];
   /** null until the tattoo is attached to an artist */
   artist: ArtistBrief | null;
   /** picked in the admin panel for the home page's "Featured projects" */
