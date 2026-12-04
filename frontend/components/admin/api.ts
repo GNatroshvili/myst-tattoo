@@ -124,6 +124,12 @@ export function errorText(err: unknown): string {
       return "სექციების სია სხვაგან შეიცვალა. სია განახლდა: სცადე თავიდან.";
     case "privacy_body_missing":
       return "პოლიტიკის ტექსტი ერთ ენაზე მაინც დაწერე.";
+    case "artists_bad_order":
+      return "არტისტების სია სხვაგან შეიცვალა. სია განახლდა: სცადე თავიდან.";
+    case "tattoos_bad_order":
+      return "ტატუების სია სხვაგან შეიცვალა. სია განახლდა: სცადე თავიდან.";
+    case "piercings_bad_order":
+      return "პირსინგების სია სხვაგან შეიცვალა. სია განახლდა: სცადე თავიდან.";
     case "bad_order":
       return "კითხვების სია სხვაგან შეიცვალა. სია განახლდა: სცადე თავიდან.";
     case "db_down":

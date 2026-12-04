@@ -128,12 +128,14 @@ The piercing page has a price list and a gallery:
 | POST | `/api/styles` | yes | `{ name: { en, ka } }` |
 | PATCH | `/api/styles/:id` | yes | Rename |
 | DELETE | `/api/styles/:id` | yes | Takes the style off the tattoos and artists that have it; refused (409) while it is some tattoo's only style |
-| GET | `/api/artists` | | All artists, each with `tattooCount` and `piercingCount` |
+| GET | `/api/artists` | | All artists in the admin panel's order, each with `tattooCount` and `piercingCount` |
+| PUT | `/api/artists/order` | yes | `{ ids }`: every artist's id once, first to last → the list in that order |
 | GET | `/api/artists/:key` | | One artist by id or slug, with their `tattoos` and `piercings`. A slug the artist had before a rename still finds them; `slug` in the answer is the current one |
 | POST | `/api/artists` | yes | Form: `nicknameKa`, `nicknameEn`, `bioKa`, `bioEn`, `styles`, `instagramUrl`, `photo`, `tattoos`, `piercings` |
 | PATCH | `/api/artists/:key` | yes | Same fields, only those sent change; `removePhoto=true` drops the photo. A new `nicknameEn` gives the profile a new slug, and the old one keeps leading to it |
 | DELETE | `/api/artists/:key` | yes | Their tattoos and piercings stay, attached to nobody |
-| GET | `/api/tattoos` | | All tattoos, newest first; `?featured=1` only those picked for the home page; `?limit=4` |
+| GET | `/api/tattoos` | | All tattoos in the admin panel's order; `?featured=1` only those picked for the home page; `?limit=4` |
+| PUT | `/api/tattoos/order` | yes | `{ ids }`: every tattoo's id once, first to last → the list in that order |
 | POST | `/api/tattoos` | yes | Form: `photo`, `styles` (one or more), `artist` (optional), `featured` (optional, `true`/`false`) |
 | PATCH | `/api/tattoos/:id` | yes | `styles` (one or more), `artist` ("" detaches), `featured`, `photo` |
 | DELETE | `/api/tattoos/:id` | yes | Also deletes the photo files |
@@ -175,7 +177,8 @@ The piercing page has a price list and a gallery:
 | GET | `/api/privacy` | | The privacy policy's text as saved in the admin panel (`body`, `updatedAt`); 404 while none is saved, and the site then shows its standard text |
 | PUT | `/api/privacy` | yes | JSON: `body: { ka, en }` (at least one). An empty line separates paragraphs; a line that begins with `#` is a heading |
 | DELETE | `/api/privacy` | yes | Drops the saved text: the page goes back to the standard one |
-| GET | `/api/piercings` | | All piercing photos, newest first; `?limit=4` |
+| GET | `/api/piercings` | | All piercing photos in the admin panel's order; `?limit=4` |
+| PUT | `/api/piercings/order` | yes | `{ ids }`: every piercing's id once, first to last → the list in that order |
 | POST | `/api/piercings` | yes | Form: `photo`, `places`, `artist` (optional) |
 | PATCH | `/api/piercings/:id` | yes | `places`, `artist` ("" detaches), `photo` |
 | DELETE | `/api/piercings/:id` | yes | Also deletes the photo files |
@@ -187,7 +190,12 @@ also keeps `style`, the first of them, which is all that tattoos saved before
 this change have (they count as having that one style); a single `style` is
 still accepted in place of `styles`. A piercing's places work the same way:
 `places`, with `place` the first of them (and all that older piercings have),
-and a single `place` accepted in place of `places`. Errors come back as
+and a single `place` accepted in place of `places`. The admin panel sets the order of artists, tattoos and piercings (each
+record's `position`, `src/utils/order.js`); an order list that leaves one out
+or names one twice is refused with `artists_bad_order`, `tattoos_bad_order` or
+`piercings_bad_order`. Until an order is set, tattoos and piercings come
+newest first and artists oldest first. A new tattoo or piercing has no
+position and comes first; a new artist goes to the end. Errors come back as
 `{ message, code }`. A save that meets another save of the same thing at the same
 moment is answered 409 with the code `conflict`; it goes through when made again.
 

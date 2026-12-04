@@ -5,9 +5,10 @@ import { Tattoo } from "../models/Tattoo.js";
 import { badRequest, isId, list, notFound, text } from "../utils/http.js";
 import { discardImage, saveImage } from "../utils/images.js";
 import * as serialize from "../utils/serialize.js";
+import { nextPosition, saveOrder } from "../utils/order.js";
 import { uniqueSlug } from "../utils/slug.js";
-import { populatedPiercings } from "./piercings.js";
-import { populatedTattoos } from "./tattoos.js";
+import { PIERCING_ORDER, populatedPiercings } from "./piercings.js";
+import { TATTOO_ORDER, populatedTattoos } from "./tattoos.js";
 
 /**
  * Accepts "@name", "name" or a full instagram.com address and returns the
@@ -95,18 +96,21 @@ async function findArtist(key) {
 }
 
 const artistTattoos = (artistId) =>
-  populatedTattoos(Tattoo.find({ artist: artistId }).sort({ createdAt: -1 }));
+  populatedTattoos(Tattoo.find({ artist: artistId }).sort(TATTOO_ORDER));
 
 const artistPiercings = (artistId) =>
-  populatedPiercings(Piercing.find({ artist: artistId }).sort({ createdAt: -1 }));
+  populatedPiercings(Piercing.find({ artist: artistId }).sort(PIERCING_ORDER));
+
+/** The admin panel's order; artists it has not placed first, oldest first. */
+const ARTIST_ORDER = { position: 1, createdAt: 1 };
 
 /**
  * Every artist, each with how many tattoos and piercings they have. Tattoo
- * artists and piercers are one list.
+ * artists and piercers are one list, in the admin panel's order.
  */
 export async function listArtists(_req, res) {
   const [artists, tattoos, piercings] = await Promise.all([
-    Artist.find().sort({ createdAt: 1 }).populate("styles"),
+    Artist.find().sort(ARTIST_ORDER).populate("styles"),
     countByArtist(Tattoo),
     countByArtist(Piercing),
   ]);
@@ -120,7 +124,13 @@ export async function listArtists(_req, res) {
   );
 }
 
-/** One artist with everything they have tattooed and pierced, newest first. */
+/** Puts every artist in the order of `ids` (the admin panel's "Order" card). */
+export async function orderArtists(req, res) {
+  await saveOrder(Artist, req.body?.ids, "artists_bad_order");
+  await listArtists(req, res);
+}
+
+/** One artist with everything they have tattooed and pierced, in the admin panel's order. */
 export async function getArtist(req, res) {
   const artist = await findArtist(req.params.key);
   await artist.populate("styles");
@@ -160,7 +170,8 @@ export async function createArtist(req, res) {
   try {
     // the address comes from the English nickname (Georgian letters are written in Latin ones)
     const slug = await uniqueSlug(nickname.en, (s) => artistSlugTaken(s));
-    artist = await Artist.create({ ...fields, slug, photo });
+    // at the end of the list, once the admin panel has set an order
+    artist = await Artist.create({ ...fields, slug, photo, position: await nextPosition(Artist) });
   } catch (err) {
     await discardImage(photo);
     throw err;

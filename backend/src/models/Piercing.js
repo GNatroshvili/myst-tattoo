@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { imageSchema } from "./image.js";
+import { position } from "../utils/order.js";
 
 /** A photo of a piercing done at the studio. */
 const piercingSchema = new mongoose.Schema(
@@ -20,6 +21,8 @@ const piercingSchema = new mongoose.Schema(
     place: { type: mongoose.Schema.Types.ObjectId, ref: "PiercingPlace", required: true, index: true },
     /** who did it; empty until the piercing is attached to an artist */
     artist: { type: mongoose.Schema.Types.ObjectId, ref: "Artist", default: null, index: true },
+    /** where the admin panel put it in the galleries; a new one has none and goes first (utils/order.js) */
+    position,
   },
   { timestamps: true }
 );

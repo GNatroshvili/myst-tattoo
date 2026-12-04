@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { imageSchema } from "./image.js";
+import { position } from "../utils/order.js";
 
 /**
  * An artist. One record serves both sites: the nickname and the bio are kept
@@ -28,6 +29,8 @@ const artistSchema = new mongoose.Schema(
     },
     instagramUrl: { type: String, default: "" },
     photo: { type: imageSchema, default: null },
+    /** where the admin panel put the artist in the list; a new one goes to the end (utils/order.js) */
+    position,
   },
   { timestamps: true }
 );
