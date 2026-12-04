@@ -2,8 +2,8 @@
 
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
-import { tattooAlt } from "@/lib/tattoos";
-import { localized, type Tattoo } from "@/lib/types";
+import { tattooAlt, tattooStyles } from "@/lib/tattoos";
+import type { Tattoo } from "@/lib/types";
 import { WorkModal } from "./WorkModal";
 
 type Props = {
@@ -40,8 +40,8 @@ export function TattooModal({ lang, t, tattoo, ...rest }: Props) {
       id={tattoo.id}
       photo={tattoo.image}
       alt={tattooAlt(tattoo, t, lang)}
-      label={t.styleLabel}
-      heading={tattoo.style ? localized(tattoo.style.name, lang) : t.photoAltPlain}
+      label={tattoo.styles.length > 1 ? t.stylesLabel : t.styleLabel}
+      heading={tattooStyles(tattoo, lang) || t.photoAltPlain}
       artist={tattoo.artist}
       {...rest}
     />

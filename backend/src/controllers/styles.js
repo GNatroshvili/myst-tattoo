@@ -1,6 +1,6 @@
 import { Artist } from "../models/Artist.js";
 import { Style } from "../models/Style.js";
-import { Tattoo } from "../models/Tattoo.js";
+import { Tattoo, styleIds } from "../models/Tattoo.js";
 import { HttpError, badRequest, isId, notFound, text } from "../utils/http.js";
 import * as serialize from "../utils/serialize.js";
 
@@ -36,17 +36,29 @@ export async function updateStyle(req, res) {
   res.json(serialize.style(style));
 }
 
-/** A style that tattoos still use cannot be deleted; artists simply lose it. */
+/**
+ * Deleting a style takes it off the tattoos and artists that have it. It
+ * cannot be deleted while it is some tattoo's only style: that tattoo would
+ * be left with none.
+ */
 export async function deleteStyle(req, res) {
   const style = await findStyle(req.params.id);
-  const inUse = await Tattoo.countDocuments({ style: style._id });
-  if (inUse > 0) {
+  const id = String(style._id);
+  const tattoos = await Tattoo.find({ $or: [{ style: style._id }, { styles: style._id }] });
+  const rest = tattoos.map((tattoo) => styleIds(tattoo).filter((other) => String(other) !== id));
+  const onlyStyle = rest.filter((others) => others.length === 0).length;
+  if (onlyStyle > 0) {
     throw new HttpError(
       409,
-      `This style is used by ${inUse} tattoo(s). Change their style first.`,
+      `This style is the only style of ${onlyStyle} tattoo(s). Give them another style first.`,
       "style_in_use",
-      { tattoos: inUse }
+      { tattoos: onlyStyle }
     );
+  }
+  for (const [i, tattoo] of tattoos.entries()) {
+    tattoo.styles = rest[i];
+    tattoo.style = rest[i][0];
+    await tattoo.save();
   }
   await Artist.updateMany({ styles: style._id }, { $pull: { styles: style._id } });
   await style.deleteOne();

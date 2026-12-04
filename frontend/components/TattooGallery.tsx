@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { displayCase, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
-import { tattooAlt } from "@/lib/tattoos";
+import { hasStyle, tattooAlt, tattooStyles } from "@/lib/tattoos";
 import { localized, type ArtistBrief, type Style, type Tattoo } from "@/lib/types";
 import { EmptyNote } from "./EmptyNote";
 import { FilterChip } from "./FilterChip";
@@ -18,11 +18,14 @@ type Props = {
 };
 
 /** The distinct values of `pick` across the tattoos, in the order they first appear. */
-function distinct<T extends { id: string }>(tattoos: Tattoo[], pick: (tattoo: Tattoo) => T | null) {
+function distinct<T extends { id: string }>(tattoos: Tattoo[], pick: (tattoo: Tattoo) => T | T[] | null) {
   const seen = new Map<string, T>();
   for (const tattoo of tattoos) {
-    const value = pick(tattoo);
-    if (value && !seen.has(value.id)) seen.set(value.id, value);
+    const picked = pick(tattoo);
+    const values: T[] = Array.isArray(picked) ? picked : picked ? [picked] : [];
+    for (const value of values) {
+      if (!seen.has(value.id)) seen.set(value.id, value);
+    }
   }
   return [...seen.values()];
 }
@@ -45,12 +48,12 @@ export function TattooGallery({ lang, t, tattoos }: Props) {
 
   // only artists and styles that have work here, so no filter starts out empty
   const artists = distinct<ArtistBrief>(tattoos, (tattoo) => tattoo.artist);
-  const styles = distinct<Style>(tattoos, (tattoo) => tattoo.style);
+  const styles = distinct<Style>(tattoos, (tattoo) => tattoo.styles);
   // the gallery's first four tattoos, which enter as the page appears (WorkTile's `top`)
   const top = new Set(tattoos.slice(0, 4).map((tattoo) => tattoo.id));
   const shown = tattoos.filter(
     (tattoo) =>
-      (artist === "all" || tattoo.artist?.id === artist) && (style === "all" || tattoo.style?.id === style)
+      (artist === "all" || tattoo.artist?.id === artist) && hasStyle(tattoo, style)
   );
   const countLabel =
     shown.length === 1 ? t.countOne : t.countMany.replace("{count}", String(shown.length));
@@ -115,7 +118,7 @@ export function TattooGallery({ lang, t, tattoos }: Props) {
             photo={tattoo.image}
             aria={`${t.modal.open}: ${tattooAlt(tattoo, t, lang)}`}
             alt={tattooAlt(tattoo, t, lang)}
-            title={tattoo.style ? localized(tattoo.style.name, lang) : ""}
+            title={tattooStyles(tattoo, lang)}
             note={tattoo.artist ? localized(tattoo.artist.nickname, lang) : undefined}
             onOpen={() => setOpen(position)}
           />

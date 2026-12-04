@@ -156,7 +156,7 @@ function ArtistForm({ artist: opened, styles, tattoos, piercings, reload, explai
   const tattooWorks: Work[] = tattoos.map((tattoo) => ({
     id: tattoo.id,
     image: tattoo.image,
-    caption: tattoo.style?.name.ka ?? "ტატუ",
+    caption: tattoo.styles.map((style) => style.name.ka).join(" / ") || "ტატუ",
     artist: tattoo.artist,
   }));
   const piercingWorks: Work[] = piercings.map((piercing) => ({

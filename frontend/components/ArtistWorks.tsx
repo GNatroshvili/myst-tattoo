@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
-import { tattooAlt } from "@/lib/tattoos";
+import { hasStyle, tattooAlt, tattooStyles } from "@/lib/tattoos";
 import { localized, type Style, type Tattoo } from "@/lib/types";
 import { FilterChip } from "./FilterChip";
 import { WorkTile } from "./WorkTile";
@@ -28,8 +28,8 @@ export function ArtistWorks({ lang, t, tattoosCopy, tattoos }: Props) {
   }
 
   const styles = new Map<string, Style>();
-  for (const tattoo of tattoos) if (tattoo.style) styles.set(tattoo.style.id, tattoo.style);
-  const shown = tattoos.filter((tattoo) => style === "all" || tattoo.style?.id === style);
+  for (const tattoo of tattoos) for (const s of tattoo.styles) if (!styles.has(s.id)) styles.set(s.id, s);
+  const shown = tattoos.filter((tattoo) => hasStyle(tattoo, style));
   const countLabel =
     shown.length === 1 ? t.countOne : t.countMany.replace("{count}", String(shown.length));
 
@@ -57,7 +57,7 @@ export function ArtistWorks({ lang, t, tattoosCopy, tattoos }: Props) {
             order={i}
             photo={tattoo.image}
             aria={tattooAlt(tattoo, tattoosCopy, lang)}
-            title={tattoo.style ? localized(tattoo.style.name, lang) : ""}
+            title={tattooStyles(tattoo, lang)}
           />
         ))}
       </div>

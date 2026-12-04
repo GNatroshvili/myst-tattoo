@@ -1,15 +1,29 @@
 import { Style } from "../models/Style.js";
 import { Tattoo } from "../models/Tattoo.js";
-import { badRequest, flag, isId, notFound } from "../utils/http.js";
+import { badRequest, flag, isId, list, notFound } from "../utils/http.js";
 import { discardImage, saveImage } from "../utils/images.js";
 import { readArtist } from "../utils/refs.js";
 import * as serialize from "../utils/serialize.js";
 
-async function readStyle(value) {
-  if (!isId(value) || !(await Style.exists({ _id: value }))) {
-    throw badRequest("Choose the tattoo's style");
+/**
+ * The tattoo's styles from the form: `styles`, a list of one or more style
+ * ids (a single id is taken as a list of one), or `style`, the one id older
+ * versions of the admin panel send. Undefined when neither was sent.
+ */
+async function readStyles(body) {
+  const ids = list(body.styles ?? body.style, "Styles");
+  if (ids === undefined) return undefined;
+  if (ids.length === 0) throw badRequest("Choose at least one style for the tattoo");
+  if (!ids.every(isId) || (await Style.countDocuments({ _id: { $in: ids } })) !== ids.length) {
+    throw badRequest("One of the chosen styles does not exist");
   }
-  return value;
+  return ids;
+}
+
+/** Sets a tattoo's styles, with `style` kept as the first of them. */
+function setStyles(tattoo, ids) {
+  tattoo.styles = ids;
+  tattoo.style = ids[0];
 }
 
 async function findTattoo(id) {
@@ -18,7 +32,7 @@ async function findTattoo(id) {
   return tattoo;
 }
 
-const populated = (query) => query.populate("style").populate("artist");
+export const populatedTattoos = (query) => query.populate("styles").populate("style").populate("artist");
 
 /**
  * Every tattoo, newest first. `?featured=1` keeps only the ones picked for the
@@ -27,13 +41,14 @@ const populated = (query) => query.populate("style").populate("artist");
 export async function listTattoos(req, res) {
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 0, 0), 500);
   const filter = flag(req.query.featured, "featured") ? { featured: true } : {};
-  const tattoos = await populated(Tattoo.find(filter).sort({ createdAt: -1 }).limit(limit));
+  const tattoos = await populatedTattoos(Tattoo.find(filter).sort({ createdAt: -1 }).limit(limit));
   res.json(tattoos.map(serialize.tattoo));
 }
 
 export async function createTattoo(req, res) {
   if (!req.file) throw badRequest("Upload the tattoo's photo");
-  const style = await readStyle(req.body.style);
+  const styles = await readStyles(req.body);
+  if (!styles) throw badRequest("Choose at least one style for the tattoo");
   const artist = req.body.artist === undefined ? null : await readArtist(req.body.artist);
   const featured = flag(req.body.featured, "featured") ?? false;
 
@@ -41,18 +56,19 @@ export async function createTattoo(req, res) {
   const image = await saveImage(req.file.buffer);
   let tattoo;
   try {
-    tattoo = await Tattoo.create({ image, style, artist, featured });
+    tattoo = await Tattoo.create({ image, styles, style: styles[0], artist, featured });
   } catch (err) {
     await discardImage(image);
     throw err;
   }
-  res.status(201).json(serialize.tattoo(await populated(Tattoo.findById(tattoo._id))));
+  res.status(201).json(serialize.tattoo(await populatedTattoos(Tattoo.findById(tattoo._id))));
 }
 
 /** Changes only the fields that were sent; a new photo replaces the old one. */
 export async function updateTattoo(req, res) {
   const tattoo = await findTattoo(req.params.id);
-  if (req.body.style !== undefined) tattoo.style = await readStyle(req.body.style);
+  const styles = await readStyles(req.body);
+  if (styles) setStyles(tattoo, styles);
   if (req.body.artist !== undefined) tattoo.artist = await readArtist(req.body.artist);
   const featured = flag(req.body.featured, "featured");
   if (featured !== undefined) tattoo.featured = featured;
@@ -69,7 +85,7 @@ export async function updateTattoo(req, res) {
   }
   if (newImage) await discardImage(oldImage);
 
-  res.json(serialize.tattoo(await populated(Tattoo.findById(tattoo._id))));
+  res.json(serialize.tattoo(await populatedTattoos(Tattoo.findById(tattoo._id))));
 }
 
 export async function deleteTattoo(req, res) {

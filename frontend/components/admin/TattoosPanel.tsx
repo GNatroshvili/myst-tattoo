@@ -1,16 +1,112 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
-import type { Tattoo } from "@/lib/types";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import type { Style, Tattoo } from "@/lib/types";
 import type { PanelProps } from "./AdminApp";
 import { api, form, json } from "./api";
 import { shrinkPhoto } from "./shrink";
-import { StarIcon } from "../ui/Icons";
+import { ChevronDownIcon, StarIcon } from "../ui/Icons";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb } from "./ui";
 import { sendPicked } from "./upload";
 
 /**
- * One tattoo in the grid: its photo, with its style, its artist and whether
+ * A drop-down of the styles with a tick box for each: a tattoo can have
+ * several. Closed, it shows the picked ones. `onToggle` gets the ids that
+ * would be picked after the click, in the order of the style list. With
+ * `keepOne`, the last picked style cannot be unticked.
+ */
+function StylePicker({
+  styles,
+  picked,
+  onToggle,
+  disabled,
+  keepOne,
+  label,
+}: {
+  styles: Style[];
+  picked: ReadonlySet<string>;
+  onToggle: (ids: string[]) => void;
+  disabled?: boolean;
+  keepOne?: boolean;
+  /** what the field is, for screen readers */
+  label: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const list = useId();
+  const names = styles.filter((s) => picked.has(s.id)).map((s) => s.name.ka);
+
+  // a click anywhere else, or Escape, closes it
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={list}
+        aria-label={`${label}: ${names.join(", ") || "არჩეული არ არის"}`}
+        onClick={() => setOpen((o) => !o)}
+        className="field flex min-h-[46px] items-center py-2.5 pl-3.5 pr-10 text-left"
+      >
+        <span className={names.length ? "" : "text-faint"}>{names.length ? names.join(", ") : "აირჩიე სტილები"}</span>
+        <ChevronDownIcon
+          className={`pointer-events-none absolute right-4 top-[19px] h-2 w-[11px] text-cream transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <div
+          id={list}
+          role="group"
+          aria-label={label}
+          className="absolute left-0 right-0 z-20 mt-1.5 max-h-72 min-w-[200px] overflow-y-auto rounded-[10px] border border-cream/22 bg-ink p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+        >
+          {styles.map((style) => {
+            const on = picked.has(style.id);
+            const locked = on && keepOne && picked.size === 1;
+            return (
+              <label
+                key={style.id}
+                title={locked ? "ტატუს ერთი სტილი მაინც უნდა ჰქონდეს" : undefined}
+                className={`flex min-h-11 items-center gap-2.5 rounded-[8px] px-2.5 text-[15px] leading-5 text-cream ${
+                  disabled || locked ? "cursor-default" : "cursor-pointer hover:bg-raised"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={disabled || locked}
+                  onChange={() =>
+                    onToggle(styles.filter((s) => (s.id === style.id ? !on : picked.has(s.id))).map((s) => s.id))
+                  }
+                  className="h-[18px] w-[18px] shrink-0 accent-gold disabled:opacity-60"
+                />
+                {style.name.ka}
+              </label>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * One tattoo in the grid: its photo, with its styles, its artist and whether
  * the home page features it, all changeable in place.
  */
 function TattooCard({
@@ -34,8 +130,11 @@ function TattooCard({
     }
     setBusy(false);
   }
-  const change = (fields: { style?: string; artist?: string; featured?: boolean }) =>
+  const change = (fields: { styles?: string[]; artist?: string; featured?: boolean }) =>
     run(() => api(`/tattoos/${tattoo.id}`, json("PATCH", fields)));
+  // shown at once while the change is on its way, so a quick second click builds on the first
+  const [pending, setPending] = useState<string[] | null>(null);
+  const picked = new Set(pending ?? tattoo.styles.map((style) => style.id));
 
   return (
     <li className="flex flex-col gap-2.5 rounded-[14px] border border-cream/14 bg-ink p-2.5">
@@ -59,19 +158,18 @@ function TattooCard({
         disabled={busy}
         onChange={(featured) => void change({ featured })}
       />
-      <Select
-        aria-label="სტილი"
+      {tattoo.styles.length === 0 && <Notice kind="error">სტილი არ აქვს: აირჩიე ერთი მაინც.</Notice>}
+      <StylePicker
+        keepOne
+        label="სტილები"
+        styles={styles}
+        picked={picked}
         disabled={busy}
-        value={tattoo.style?.id ?? ""}
-        onChange={(e) => void change({ style: e.target.value })}
-      >
-        {!tattoo.style && <option value="">— სტილი —</option>}
-        {styles.map((style) => (
-          <option key={style.id} value={style.id}>
-            {style.name.ka}
-          </option>
-        ))}
-      </Select>
+        onToggle={(ids) => {
+          setPending(ids);
+          void change({ styles: ids }).finally(() => setPending(null));
+        }}
+      />
       <Select
         aria-label="არტისტი"
         disabled={busy}
@@ -116,13 +214,13 @@ function FeaturedCheck({
 }
 
 /**
- * Tattoos: upload photos, tag each with a style and an artist, pick the ones
+ * Tattoos: upload photos, tag each with one or more styles and an artist, pick the ones
  * the home page features, and manage the gallery. A tattoo is added once and
  * shows on both of the site's languages.
  */
 export function TattoosPanel({ tattoos, styles, artists, reload, explain }: PanelProps) {
   const [files, setFiles] = useState<File[]>([]);
-  const [style, setStyle] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
   const [artist, setArtist] = useState("");
   const [featured, setFeatured] = useState(false);
   /** "2 / 5" while photos are going up */
@@ -135,10 +233,10 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
   const photoHint = useId();
 
   // A choice whose option is no longer in its list (the style or the artist
-  // was deleted meanwhile) counts as not made. The drop-downs are given these
+  // was deleted meanwhile) counts as not made. The fields are given these
   // values, so they show what the form really holds, not their first option
   // standing in for a choice that is gone.
-  const chosenStyle = styles.some((s) => s.id === style) ? style : "";
+  const chosenStyles = styles.filter((s) => picked.includes(s.id)).map((s) => s.id);
   const chosenArtist = artists.some((a) => a.id === artist) ? artist : "";
   const filter =
     show === "all" || show === "featured" || show === "none" || artists.some((a) => a.id === show) ? show : "all";
@@ -147,13 +245,17 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
     event.preventDefault();
     setError("");
     setDone("");
+    if (chosenStyles.length === 0) {
+      setError("აირჩიე ერთი სტილი მაინც.");
+      return;
+    }
     const { sent, left, problem } = await sendPicked(
       picker,
       files,
       async (file) => {
         const body = new FormData();
         body.set("photo", await shrinkPhoto(file));
-        body.set("style", chosenStyle);
+        body.set("styles", JSON.stringify(chosenStyles));
         body.set("artist", chosenArtist);
         body.set("featured", String(featured));
         await api("/tattoos", form("POST", body));
@@ -204,25 +306,19 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
               </label>
               <Hint id={photoHint} className="mt-2">
                 JPEG, PNG, WebP ან AVIF. რამდენიმე ფოტოს ერთად არჩევაც შეიძლება —
-                ყველას ქვემოთ არჩეული სტილი და არტისტი მიენიჭება. ტატუ ერთხელ ემატება და საიტის ორივე
+                ყველას ქვემოთ არჩეული სტილები და არტისტი მიენიჭება. ტატუ ერთხელ ემატება და საიტის ორივე
                 ენაზე ჩანს.
               </Hint>
             </div>
 
+            <div>
+              <span className="field-label mb-2">
+                სტილები * <span className="font-light text-muted">(ერთი ან რამდენიმე)</span>
+              </span>
+              <StylePicker styles={styles} picked={new Set(chosenStyles)} onToggle={setPicked} label="სტილები" />
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
-              <label>
-                <span className="field-label mb-2">სტილი *</span>
-                <Select required value={chosenStyle} onChange={(e) => setStyle(e.target.value)}>
-                  <option value="" disabled>
-                    აირჩიე სტილი
-                  </option>
-                  {styles.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name.ka}
-                    </option>
-                  ))}
-                </Select>
-              </label>
               <label>
                 <span className="field-label mb-2">არტისტი</span>
                 <Select value={chosenArtist} onChange={(e) => setArtist(e.target.value)}>

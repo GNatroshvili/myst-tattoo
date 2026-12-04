@@ -229,6 +229,7 @@ export const ka: Dictionary = {
     filtersAria: "ფილტრები",
     artistLabel: "არტისტი",
     styleLabel: "სტილი",
+    stylesLabel: "სტილები",
     allArtists: "ყველა არტისტი",
     allStyles: "ყველა სტილი",
     countOne: "ნაჩვენებია 1 ტატუ",

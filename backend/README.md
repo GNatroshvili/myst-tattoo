@@ -117,15 +117,15 @@ The piercing page has a price list and a gallery:
 | GET | `/api/styles` | | All styles |
 | POST | `/api/styles` | yes | `{ name: { en, ka } }` |
 | PATCH | `/api/styles/:id` | yes | Rename |
-| DELETE | `/api/styles/:id` | yes | Refused (409) while tattoos use the style |
+| DELETE | `/api/styles/:id` | yes | Takes the style off the tattoos and artists that have it; refused (409) while it is some tattoo's only style |
 | GET | `/api/artists` | | All artists, each with `tattooCount` and `piercingCount` |
 | GET | `/api/artists/:key` | | One artist by id or slug, with their `tattoos` and `piercings`. A slug the artist had before a rename still finds them; `slug` in the answer is the current one |
 | POST | `/api/artists` | yes | Form: `nicknameKa`, `nicknameEn`, `bioKa`, `bioEn`, `styles`, `instagramUrl`, `photo`, `tattoos`, `piercings` |
 | PATCH | `/api/artists/:key` | yes | Same fields, only those sent change; `removePhoto=true` drops the photo. A new `nicknameEn` gives the profile a new slug, and the old one keeps leading to it |
 | DELETE | `/api/artists/:key` | yes | Their tattoos and piercings stay, attached to nobody |
 | GET | `/api/tattoos` | | All tattoos, newest first; `?featured=1` only those picked for the home page; `?limit=4` |
-| POST | `/api/tattoos` | yes | Form: `photo`, `style`, `artist` (optional), `featured` (optional, `true`/`false`) |
-| PATCH | `/api/tattoos/:id` | yes | `style`, `artist` ("" detaches), `featured`, `photo` |
+| POST | `/api/tattoos` | yes | Form: `photo`, `styles` (one or more), `artist` (optional), `featured` (optional, `true`/`false`) |
+| PATCH | `/api/tattoos/:id` | yes | `styles` (one or more), `artist` ("" detaches), `featured`, `photo` |
 | DELETE | `/api/tattoos/:id` | yes | Also deletes the photo files |
 | GET | `/api/piercing/zones` | | All zones, each with its `places` (name, note, price) |
 | POST | `/api/piercing/zones` | yes | `{ name: { en, ka } }` |
@@ -171,7 +171,11 @@ The piercing page has a price list and a gallery:
 | DELETE | `/api/piercings/:id` | yes | Also deletes the photo files |
 
 `styles`, `tattoos` and `piercings` are lists of ids, sent as a JSON array in one
-form field. `tattoos` and `piercings` set exactly which works belong to the artist. Errors come back as
+form field. `tattoos` and `piercings` set exactly which works belong to the artist. A
+tattoo can have several styles: the API sends them as `styles`. Each tattoo
+also keeps `style`, the first of them, which is all that tattoos saved before
+this change have (they count as having that one style); a single `style` is
+still accepted in place of `styles`. Errors come back as
 `{ message, code }`. A save that meets another save of the same thing at the same
 moment is answered 409 with the code `conflict`; it goes through when made again.
 

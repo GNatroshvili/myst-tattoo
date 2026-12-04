@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getFeaturedTattoos } from "@/lib/api";
 import { displayCase, localePath, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
-import { tattooAlt } from "@/lib/tattoos";
+import { tattooAlt, tattooStyles } from "@/lib/tattoos";
 import { localized } from "@/lib/types";
 import { FeaturedSlider } from "./FeaturedSlider";
 import { Reveal } from "./motion/Reveal";
@@ -42,7 +42,7 @@ async function Featured({ lang, dict }: Props) {
       photo={tattoo.image}
       aria={`${t.openGallery}: ${tattooAlt(tattoo, dict.tattoos, lang)}`}
       alt={tattooAlt(tattoo, dict.tattoos, lang)}
-      title={tattoo.style ? localized(tattoo.style.name, lang) : ""}
+      title={tattooStyles(tattoo, lang)}
       note={tattoo.artist ? localized(tattoo.artist.nickname, lang) : undefined}
       href={gallery}
     />
