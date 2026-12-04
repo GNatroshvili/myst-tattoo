@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { imageSchema } from "./image.js";
+import { position } from "../utils/order.js";
 
 const tattooSchema = new mongoose.Schema(
   {
@@ -20,6 +21,8 @@ const tattooSchema = new mongoose.Schema(
     artist: { type: mongoose.Schema.Types.ObjectId, ref: "Artist", default: null, index: true },
     /** picked in the admin panel for the home page's "Featured projects" */
     featured: { type: Boolean, default: false },
+    /** where the admin panel put it in the galleries; a new one has none and goes first (utils/order.js) */
+    position,
   },
   { timestamps: true }
 );

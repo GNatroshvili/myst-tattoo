@@ -7,6 +7,7 @@ import type { Artist, ArtistBrief, Photo } from "@/lib/types";
 import { PersonIcon } from "../ui/Icons";
 import type { PanelProps } from "./AdminApp";
 import { ApiError, api, form } from "./api";
+import { Arranger } from "./Arranger";
 import { shrinkPhoto } from "./shrink";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Thumb, usePreview } from "./ui";
 
@@ -449,83 +450,99 @@ export function ArtistsPanel({ artists, styles, tattoos, piercings, reload, expl
   }
 
   return (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle>არტისტები</CardTitle>
-        <button
-          type="button"
-          onClick={() => {
-            setDone("");
-            setError("");
-            setEditing("new");
-          }}
-          className="btn btn-gold btn-sm"
-        >
-          + არტისტის დამატება
-        </button>
-      </div>
-
-      {(done || error) && (
-        <div className="mt-4">
-          <Notice kind={error ? "error" : "ok"}>{error || done}</Notice>
+    <div className="flex flex-col gap-5">
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle>არტისტები</CardTitle>
+          <button
+            type="button"
+            onClick={() => {
+              setDone("");
+              setError("");
+              setEditing("new");
+            }}
+            className="btn btn-gold btn-sm"
+          >
+            + არტისტის დამატება
+          </button>
         </div>
-      )}
 
-      {artists.length === 0 ? (
-        <Hint className="mt-4">არტისტები ჯერ არ არის დამატებული.</Hint>
-      ) : (
-        <ul className="mt-3">
-          {artists.map((artist) => (
-            <li
-              key={artist.id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-cream/12 py-4 last:border-b-0"
-            >
-              <span className="relative flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-cream/16 bg-ink">
-                {artist.photo ? <Thumb photo={artist.photo} /> : <PersonIcon className="h-6 w-6 text-rose" />}
-              </span>
-              <div className="min-w-[160px] flex-1">
-                <p className="text-[17px] font-medium leading-6 text-cream">
-                  {artist.nickname.ka}
-                  {artist.nickname.en !== artist.nickname.ka && (
-                    <span className="font-normal text-muted"> · {artist.nickname.en}</span>
-                  )}
-                </p>
-                <p className="text-[13.5px] leading-5 text-muted">
-                  {[
-                    artist.styles.map((s) => s.name.ka).join(" / "),
-                    `${artist.tattooCount ?? 0} ტატუ`,
-                    `${artist.piercingCount ?? 0} პირსინგი`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link
-                  href={`/ka/artists/${artist.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-outline btn-sm"
-                >
-                  გვერდი
-                </Link>
-                {/* Not while a delete is running: the list is re-read when it
-                    ends, and a form opened for the artist being deleted would
-                    be left without its record. */}
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setEditing(artist.id)}
-                  className="btn btn-outline btn-sm disabled:opacity-40"
-                >
-                  რედაქტირება
-                </button>
-                <ConfirmDelete disabled={busy} onConfirm={() => void remove(artist)} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+        {(done || error) && (
+          <div className="mt-4">
+            <Notice kind={error ? "error" : "ok"}>{error || done}</Notice>
+          </div>
+        )}
+
+        {artists.length === 0 ? (
+          <Hint className="mt-4">არტისტები ჯერ არ არის დამატებული.</Hint>
+        ) : (
+          <ul className="mt-3">
+            {artists.map((artist) => (
+              <li
+                key={artist.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-cream/12 py-4 last:border-b-0"
+              >
+                <span className="relative flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-cream/16 bg-ink">
+                  {artist.photo ? <Thumb photo={artist.photo} /> : <PersonIcon className="h-6 w-6 text-rose" />}
+                </span>
+                <div className="min-w-[160px] flex-1">
+                  <p className="text-[17px] font-medium leading-6 text-cream">
+                    {artist.nickname.ka}
+                    {artist.nickname.en !== artist.nickname.ka && (
+                      <span className="font-normal text-muted"> · {artist.nickname.en}</span>
+                    )}
+                  </p>
+                  <p className="text-[13.5px] leading-5 text-muted">
+                    {[
+                      artist.styles.map((s) => s.name.ka).join(" / "),
+                      `${artist.tattooCount ?? 0} ტატუ`,
+                      `${artist.piercingCount ?? 0} პირსინგი`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Link
+                    href={`/ka/artists/${artist.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-outline btn-sm"
+                  >
+                    გვერდი
+                  </Link>
+                  {/* Not while a delete is running: the list is re-read when it
+                      ends, and a form opened for the artist being deleted would
+                      be left without its record. */}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setEditing(artist.id)}
+                    className="btn btn-outline btn-sm disabled:opacity-40"
+                  >
+                    რედაქტირება
+                  </button>
+                  <ConfirmDelete disabled={busy} onConfirm={() => void remove(artist)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Arranger
+        title="არტისტების რიგი"
+        hint="ამ თანმიმდევრობით ჩანან არტისტები საიტზე: არტისტების გვერდზე და ტატუების გვერდის ფილტრში. ახალი არტისტი სიის ბოლოში ემატება."
+        items={artists.map((artist) => ({
+          id: artist.id,
+          photo: artist.photo,
+          label: artist.nickname.ka,
+          note: artist.styles.map((s) => s.name.ka).join(" / ") || undefined,
+        }))}
+        path="/artists/order"
+        reload={reload}
+        explain={explain}
+      />
+    </div>
   );
 }

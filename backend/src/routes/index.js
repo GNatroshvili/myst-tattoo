@@ -34,6 +34,7 @@ api.delete("/styles/:id", requireAdmin, styles.deleteStyle);
 
 // `:key` is an artist's id or the slug from their profile's address
 api.get("/artists", artists.listArtists);
+api.put("/artists/order", requireAdmin, artists.orderArtists);
 api.get("/artists/:key", artists.getArtist);
 api.post("/artists", requireAdmin, photoUpload, artists.createArtist);
 api.patch("/artists/:key", requireAdmin, photoUpload, artists.updateArtist);
@@ -41,6 +42,7 @@ api.delete("/artists/:key", requireAdmin, artists.deleteArtist);
 
 api.get("/tattoos", tattoos.listTattoos);
 api.post("/tattoos", requireAdmin, photoUpload, tattoos.createTattoo);
+api.put("/tattoos/order", requireAdmin, tattoos.orderTattoos);
 api.patch("/tattoos/:id", requireAdmin, photoUpload, tattoos.updateTattoo);
 api.delete("/tattoos/:id", requireAdmin, tattoos.deleteTattoo);
 
@@ -56,6 +58,7 @@ api.delete("/piercing/places/:id", requireAdmin, piercingZones.deletePlace);
 // photos of piercings done at the studio
 api.get("/piercings", piercings.listPiercings);
 api.post("/piercings", requireAdmin, photoUpload, piercings.createPiercing);
+api.put("/piercings/order", requireAdmin, piercings.orderPiercings);
 api.patch("/piercings/:id", requireAdmin, photoUpload, piercings.updatePiercing);
 api.delete("/piercings/:id", requireAdmin, piercings.deletePiercing);
 

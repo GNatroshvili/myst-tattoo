@@ -3,6 +3,7 @@ import { Tattoo } from "../models/Tattoo.js";
 import { badRequest, flag, isId, list, notFound } from "../utils/http.js";
 import { discardImage, saveImage } from "../utils/images.js";
 import { readArtist } from "../utils/refs.js";
+import { saveOrder } from "../utils/order.js";
 import * as serialize from "../utils/serialize.js";
 
 /**
@@ -32,6 +33,15 @@ async function findTattoo(id) {
   return tattoo;
 }
 
+/** The admin panel's order; tattoos it has not placed (new ones) first, newest first. */
+export const TATTOO_ORDER = { position: 1, createdAt: -1 };
+
+/** Puts every tattoo in the order of `ids` (the admin panel's "Order" card). */
+export async function orderTattoos(req, res) {
+  await saveOrder(Tattoo, req.body?.ids, "tattoos_bad_order");
+  res.json((await populatedTattoos(Tattoo.find().sort(TATTOO_ORDER))).map(serialize.tattoo));
+}
+
 export const populatedTattoos = (query) => query.populate("styles").populate("style").populate("artist");
 
 /**
@@ -41,7 +51,7 @@ export const populatedTattoos = (query) => query.populate("styles").populate("st
 export async function listTattoos(req, res) {
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 0, 0), 500);
   const filter = flag(req.query.featured, "featured") ? { featured: true } : {};
-  const tattoos = await populatedTattoos(Tattoo.find(filter).sort({ createdAt: -1 }).limit(limit));
+  const tattoos = await populatedTattoos(Tattoo.find(filter).sort(TATTOO_ORDER).limit(limit));
   res.json(tattoos.map(serialize.tattoo));
 }
 

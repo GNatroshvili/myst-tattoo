@@ -3,6 +3,7 @@ import { PiercingPlace } from "../models/PiercingPlace.js";
 import { badRequest, isId, list, notFound } from "../utils/http.js";
 import { discardImage, saveImage } from "../utils/images.js";
 import { readArtist } from "../utils/refs.js";
+import { saveOrder } from "../utils/order.js";
 import * as serialize from "../utils/serialize.js";
 
 /** Photos of piercings done at the studio. */
@@ -36,10 +37,19 @@ export const populatedPiercings = (query) =>
     .populate({ path: "place", populate: { path: "zone" } })
     .populate("artist");
 
-/** Every piercing, newest first. `?limit=4` returns only the first few. */
+/** The admin panel's order; piercings it has not placed (new ones) first, newest first. */
+export const PIERCING_ORDER = { position: 1, createdAt: -1 };
+
+/** Puts every piercing in the order of `ids` (the admin panel's "Order" card). */
+export async function orderPiercings(req, res) {
+  await saveOrder(Piercing, req.body?.ids, "piercings_bad_order");
+  res.json((await populatedPiercings(Piercing.find().sort(PIERCING_ORDER))).map(serialize.piercing));
+}
+
+/** Every piercing, in the admin panel's order. `?limit=4` returns only the first few. */
 export async function listPiercings(req, res) {
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 0, 0), 500);
-  const piercings = await populatedPiercings(Piercing.find().sort({ createdAt: -1 }).limit(limit));
+  const piercings = await populatedPiercings(Piercing.find().sort(PIERCING_ORDER).limit(limit));
   res.json(piercings.map(serialize.piercing));
 }
 

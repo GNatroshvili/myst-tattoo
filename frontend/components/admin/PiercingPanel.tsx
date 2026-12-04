@@ -8,6 +8,7 @@ import { CheckPicker, type CheckOption } from "./CheckPicker";
 import { shrinkPhoto } from "./shrink";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb } from "./ui";
 import { sendPicked } from "./upload";
+import { Arranger } from "./Arranger";
 
 type Actions = Pick<PanelProps, "reload" | "explain">;
 
@@ -594,6 +595,20 @@ export function PiercingPanel({ zones, piercings, artists, reload, explain }: Pa
           </form>
         )}
       </Card>
+
+      <Arranger
+        title="პირსინგების რიგი"
+        hint="ამ თანმიმდევრობით ჩანს პირსინგები საიტზე: პირსინგის გვერდზე და არტისტის გვერდზე. ახლად ატვირთული პირსინგი ყოველთვის თავში ჩნდება."
+        items={piercings.map((piercing) => ({
+          id: piercing.id,
+          photo: piercing.image,
+          label: piercing.places.map((place) => place.name.ka).join(" / ") || "პირსინგი",
+          note: piercing.artist?.nickname.ka,
+        }))}
+        path="/piercings/order"
+        reload={reload}
+        explain={explain}
+      />
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">

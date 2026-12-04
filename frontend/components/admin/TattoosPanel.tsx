@@ -9,6 +9,7 @@ import { StarIcon } from "../ui/Icons";
 import { CheckPicker, type CheckOption } from "./CheckPicker";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb } from "./ui";
 import { sendPicked } from "./upload";
+import { Arranger } from "./Arranger";
 
 /** The styles as CheckPicker's choices. */
 const styleOptions = (styles: Style[]): CheckOption[] => styles.map((s) => ({ id: s.id, label: s.name.ka }));
@@ -264,6 +265,20 @@ export function TattoosPanel({ tattoos, styles, artists, reload, explain }: Pane
           </form>
         )}
       </Card>
+
+      <Arranger
+        title="ტატუების რიგი"
+        hint="ამ თანმიმდევრობით ჩანს ტატუები საიტზე: ტატუების გვერდზე, არტისტის გვერდზე და მთავარზე (რჩეულები). ახლად ატვირთული ტატუ ყოველთვის თავში ჩნდება."
+        items={tattoos.map((tattoo) => ({
+          id: tattoo.id,
+          photo: tattoo.image,
+          label: tattoo.styles.map((style) => style.name.ka).join(" / ") || "ტატუ",
+          note: tattoo.artist?.nickname.ka,
+        }))}
+        path="/tattoos/order"
+        reload={reload}
+        explain={explain}
+      />
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
