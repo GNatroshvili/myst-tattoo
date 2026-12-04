@@ -1,29 +1,40 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../config/env.js";
+import { AdminPassword } from "../models/AdminPassword.js";
 import { LoginAttempt } from "../models/LoginAttempt.js";
 import { HttpError } from "../utils/http.js";
+import { hashPassword, verifyPassword } from "../utils/password.js";
 
 /**
- * Admin sign-in. There is one admin and one password (ADMIN_PASSWORD). A
- * correct password earns a signed cookie that lasts a week; every request
- * that changes data must carry it.
+ * Admin sign-in. There is one admin and one password: the one set in the
+ * admin panel (kept hashed in the database), or ADMIN_PASSWORD while none has
+ * been set there. A correct password earns a signed cookie that lasts a week;
+ * every request that changes data must carry it.
  *
  * Nothing about a session is kept on the server. Signing out removes the
  * cookie from that browser; a copy of it kept elsewhere stays good until its
- * week is over, or until ADMIN_PASSWORD or SESSION_SECRET is changed.
+ * week is over, or until the password or SESSION_SECRET is changed.
  */
 
 export const SESSION_COOKIE = "myst_admin";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+/** The hash of the password set in the admin panel, or null while ADMIN_PASSWORD is the password. */
+async function storedPassword() {
+  return (await AdminPassword.findById("admin").lean())?.hash ?? null;
+}
 
 /**
  * What cookies are signed with: the secret and the password together. So
  * changing either one signs every browser out, and a cookie handed out under
  * an old password stops working along with that password.
  */
-const signingKey = () => createHmac("sha256", env.sessionSecret).update(env.adminPassword).digest();
+const signingKey = (stored) =>
+  createHmac("sha256", env.sessionSecret)
+    .update(stored ? `stored:${stored}` : env.adminPassword)
+    .digest();
 
-const sign = (value) => createHmac("sha256", signingKey()).update(value).digest("base64url");
+const sign = (stored, value) => createHmac("sha256", signingKey(stored)).update(value).digest("base64url");
 
 /** Compares two strings without leaking, through timing, how much of them matched. */
 function same(a, b) {
@@ -31,25 +42,48 @@ function same(a, b) {
   return timingSafeEqual(hash(a), hash(b));
 }
 
-/** Sign-in only works once both values are set in the environment. */
+/** Whether both values sign-in needs are set in the environment (checked when the server starts). */
 export const loginConfigured = () => Boolean(env.adminPassword && env.sessionSecret);
 
-export const passwordMatches = (password) =>
-  loginConfigured() && typeof password === "string" && same(password, env.adminPassword);
-
-/** "v2.<expiry>.<signature>" (v1 was signed with the secret alone) */
-function createToken() {
-  const body = `v2.${Date.now() + WEEK}`;
-  return `${body}.${sign(body)}`;
+/** Sign-in works once there is a secret and a password: one set in the panel, or ADMIN_PASSWORD. */
+async function credentials() {
+  const stored = await storedPassword();
+  return { stored, ready: Boolean(env.sessionSecret && (stored || env.adminPassword)) };
 }
 
-function tokenValid(token) {
-  if (!loginConfigured() || typeof token !== "string") return false;
+export const loginReady = async () => (await credentials()).ready;
+
+export async function passwordMatches(password) {
+  const { stored, ready } = await credentials();
+  if (!ready || typeof password !== "string") return false;
+  return stored ? verifyPassword(password, stored) : same(password, env.adminPassword);
+}
+
+/**
+ * Makes `password` the admin password. Every browser that was signed in is
+ * signed out, since cookies are signed with the password (see signingKey).
+ */
+export async function setPassword(password) {
+  const hash = await hashPassword(password);
+  await AdminPassword.findByIdAndUpdate("admin", { hash }, { upsert: true });
+}
+
+/** "v2.<expiry>.<signature>" (v1 was signed with the secret alone) */
+async function createToken() {
+  const { stored } = await credentials();
+  const body = `v2.${Date.now() + WEEK}`;
+  return `${body}.${sign(stored, body)}`;
+}
+
+async function tokenValid(token) {
+  if (typeof token !== "string") return false;
+  const { stored, ready } = await credentials();
+  if (!ready) return false;
   const cut = token.lastIndexOf(".");
   if (cut === -1) return false;
   const body = token.slice(0, cut);
   const [version, expiry] = body.split(".");
-  return version === "v2" && same(token.slice(cut + 1), sign(body)) && Number(expiry) > Date.now();
+  return version === "v2" && same(token.slice(cut + 1), sign(stored, body)) && Number(expiry) > Date.now();
 }
 
 function readCookie(req, name) {
@@ -82,8 +116,8 @@ const cookieOptions = (req) => ({
   path: "/",
 });
 
-export function startSession(req, res) {
-  res.cookie(SESSION_COOKIE, createToken(), { ...cookieOptions(req), maxAge: WEEK });
+export async function startSession(req, res) {
+  res.cookie(SESSION_COOKIE, await createToken(), { ...cookieOptions(req), maxAge: WEEK });
 }
 
 /** Removes the cookie from this browser, naming it exactly as it was set. */
@@ -94,8 +128,8 @@ export function endSession(req, res) {
 export const isAdmin = (req) => tokenValid(readCookie(req, SESSION_COOKIE));
 
 /** Lets the request through only when it carries a valid admin session. */
-export function requireAdmin(req, _res, next) {
-  if (!isAdmin(req)) throw new HttpError(401, "Sign in to do this", "signed_out");
+export async function requireAdmin(req, _res, next) {
+  if (!(await isAdmin(req))) throw new HttpError(401, "Sign in to do this", "signed_out");
   next();
 }
 
@@ -148,7 +182,7 @@ async function countTry(req) {
 export async function limitLogins(req, _res, next) {
   // while sign-in is switched off there is nothing to guess: the request is
   // refused further on, with the reason
-  if (!loginConfigured()) return next();
+  if (!(await loginReady())) return next();
   if ((await countTry(req)) > MAX_ATTEMPTS) {
     throw new HttpError(429, "Too many attempts. Try again in a few minutes.", "too_many_attempts");
   }

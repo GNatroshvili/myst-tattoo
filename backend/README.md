@@ -36,7 +36,7 @@ the admin panel like any others; running the script again adds nothing twice.
 | `NODE_ENV` | `development` on your own machine, `production` on a real server: the sign-in cookie is then sent over HTTPS only |
 | `MONGODB_URI` | MongoDB connection string |
 | `CLIENT_ORIGIN` | Site origin(s) allowed by CORS, comma-separated |
-| `ADMIN_PASSWORD` | The one password that opens `/admin`. Sign-in is off while it is empty. Changing it signs every browser out |
+| `ADMIN_PASSWORD` | The password that opens `/admin` until one is set in the admin panel (its Password tab), and again after `npm run password:reset`. Sign-in is off while it is empty and none is set. Changing it signs every browser out |
 | `SESSION_SECRET` | Long random string that signs the admin session cookie, together with the password. Changing it signs every browser out |
 | `UPLOAD_DIR` | Folder for uploaded photos (`uploads`) |
 | `BLOB_READ_WRITE_TOKEN` | A Vercel Blob store's token. When set, photos go to Blob instead of the folder |
@@ -47,10 +47,18 @@ the admin panel like any others; running the script again adds nothing twice.
   `/uploads/*` to it, so the admin cookie belongs to the site's own address.
 - Signing in (`POST /api/auth/login`) sets an http-only cookie that lasts a
   week. Eight wrong passwords from one address lock sign-in for 15 minutes.
+- The admin can change the password in the admin panel (Password tab,
+  `POST /api/auth/password`): 8 characters or more, with a capital letter, a
+  small letter and a symbol. It is kept in the database as a scrypt hash
+  (`AdminPassword`, `src/utils/password.js`) and replaces `ADMIN_PASSWORD`
+  from then on; that browser stays signed in, every other one is signed out.
+  Forgotten? On the server, `npm run password:reset` removes it, and
+  `ADMIN_PASSWORD` opens `/admin` again.
 - Signing out removes the cookie from that browser only: nothing about a
   session is kept on the server. The cookie is signed with `SESSION_SECRET`
-  and `ADMIN_PASSWORD` together, so changing either one (and restarting the
-  server) signs every browser out at once. That is how to end a session on a
+  and the password (the one set in the panel, else `ADMIN_PASSWORD`)
+  together, so changing either one (and restarting the server, for the
+  environment ones) signs every browser out at once. That is how to end a session on a
   device you no longer have. Change `SESSION_SECRET` for that if the password
   might ever be set back: an old password brings its unexpired cookies back
   with it.
@@ -114,6 +122,7 @@ The piercing page has a price list and a gallery:
 | POST | `/api/auth/login` | | `{ password }` → starts the admin session |
 | POST | `/api/auth/logout` | | Ends it |
 | GET | `/api/auth/me` | | `{ admin: true \| false }` |
+| POST | `/api/auth/password` | yes | `{ current, password }` → changes the admin password; counted like sign-in tries |
 | GET | `/api/styles` | | All styles |
 | POST | `/api/styles` | yes | `{ name: { en, ka } }` |
 | PATCH | `/api/styles/:id` | yes | Rename |

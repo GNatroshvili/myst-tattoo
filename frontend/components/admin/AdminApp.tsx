@@ -26,6 +26,7 @@ import { LoginForm } from "./LoginForm";
 import { PiercingPanel } from "./PiercingPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 import { StatsPanel } from "./StatsPanel";
+import { PasswordPanel } from "./PasswordPanel";
 import { StylesPanel } from "./StylesPanel";
 import { TattoosPanel } from "./TattoosPanel";
 import { Notice } from "./ui";
@@ -81,6 +82,7 @@ const tabs = [
   { key: "stats", label: "მიღწევები", Panel: StatsPanel },
   { key: "faqs", label: "კითხვები", Panel: FaqPanel },
   { key: "privacy", label: "კონფიდენციალურობა", Panel: PrivacyPanel },
+  { key: "password", label: "პაროლი", Panel: PasswordPanel },
 ] as const;
 type Tab = (typeof tabs)[number]["key"];
 
@@ -296,8 +298,8 @@ export function AdminApp() {
               }`}
             >
               {label}
-              {/* how many there are; the course and the policy are one thing each, not lists */}
-              {data && key !== "course" && key !== "privacy" && (
+              {/* how many there are; the course and the policy are one thing each, the password is no data */}
+              {data && key !== "course" && key !== "privacy" && key !== "password" && (
                 <span className="ml-2 text-muted">{data[key].length}</span>
               )}
             </button>

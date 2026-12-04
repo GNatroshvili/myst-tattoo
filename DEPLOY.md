@@ -34,11 +34,14 @@ still go to `backend/uploads/` and the database is the local MongoDB.
    | Name | Value |
    | --- | --- |
    | `MONGODB_URI` | The Atlas connection string from step 1 |
-   | `ADMIN_PASSWORD` | The password for `/admin`: long and hard to guess |
+   | `ADMIN_PASSWORD` | The first password for `/admin`: long and hard to guess. The admin can change it later in the panel (**Password** tab) |
    | `SESSION_SECRET` | A long random string (see `backend/.env.example`) |
    | `CLIENT_ORIGIN` | The site's address, once you know it (step 4) |
 
-   The sign-in cookie is signed with `ADMIN_PASSWORD` and `SESSION_SECRET`
+   Once a password is set in the panel it is kept in the database and
+   `ADMIN_PASSWORD` no longer opens `/admin`; `npm run password:reset` in
+   `backend/` (with this project's `MONGODB_URI`) makes it the password again.
+   The sign-in cookie is signed with the password and `SESSION_SECRET`
    together. Changing either one later, and redeploying, signs every browser
    out of `/admin`. Signing out in the panel only removes the cookie from that
    browser, so this is also how to end a session on a device you no longer
@@ -238,6 +241,20 @@ bash ~/myst-live/current/deploy/deploy.sh --rollback  # go back to the release b
 readlink ~/myst-live/current                          # which release is live
 pm2 logs myst-api --lines 50                          # the backend's log (myst-web: the site's)
 ```
+
+**A forgotten admin password.** The password set in the admin panel
+(**Password** tab) is kept in the database. To go back to `ADMIN_PASSWORD`
+from `~/myst-live/shared/backend.env`:
+
+```bash
+cd ~/myst-live/current/backend && npm run password:reset
+```
+
+Then sign in with `ADMIN_PASSWORD` and set a new password in the panel. Every
+browser is signed out; no restart is needed. Another backend on the same
+database follows the same record only if it runs this version: an older copy
+(an old Vercel deployment, say) still opens `/admin` with its own
+`ADMIN_PASSWORD`, so shut it down or change that one too.
 
 **Setting it up on a new server** (done once for the current one):
 

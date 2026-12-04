@@ -25,6 +25,7 @@ const api = Router();
 api.post("/auth/login", limitLogins, auth.login);
 api.post("/auth/logout", auth.logout);
 api.get("/auth/me", auth.me);
+api.post("/auth/password", requireAdmin, limitLogins, auth.changePassword);
 
 api.get("/styles", styles.listStyles);
 api.post("/styles", requireAdmin, styles.createStyle);
