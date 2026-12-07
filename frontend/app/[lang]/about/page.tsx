@@ -25,17 +25,29 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/about">): 
 type Copy = { lang: Locale; t: Dictionary["about"] };
 
 const list = "flex flex-col gap-16 pt-14 sm:pt-[72px] lg:gap-24";
-/** a section's two halves: stacked, and side by side on wide screens */
-const row = "flex flex-col gap-6 lg:gap-16";
-/** the photo's frame: wide while it sits over the text, nearer square beside it */
+/**
+ * A section's two halves: stacked, and on wide screens the photo floats to one
+ * side with the text beside it. `flow-root` keeps the photo inside its section
+ * when the text is the shorter of the two.
+ */
+const row = "flex flex-col gap-6 lg:flow-root";
+/**
+ * The photo's frame: wide while it sits over the text, nearer square beside
+ * it. Beside the text it takes half the width less half of the 64px between
+ * the two, and the margin under it keeps the lines that run on below it clear.
+ */
 const frame =
-  "relative aspect-[4/3] overflow-hidden rounded-[14px] border border-cream/16 bg-[linear-gradient(160deg,#24131b_0%,#150e11_55%,#0e0b0c_100%)] sm:aspect-[16/9] lg:aspect-[5/4] lg:flex-1 lg:self-start";
+  "relative aspect-[4/3] overflow-hidden rounded-[14px] border border-cream/16 bg-[linear-gradient(160deg,#24131b_0%,#150e11_55%,#0e0b0c_100%)] sm:aspect-[16/9] lg:mb-5 lg:aspect-[5/4] lg:w-[calc(50%-2rem)]";
+/** the skeleton's two halves, which have no text to run around a photo */
+const skeletonRow = "flex flex-col gap-6 lg:gap-16";
 
 /**
  * The page's sections, read from the backend when the page is requested: each
  * a photo with its number, its title (if it has one) and its text. On wide
- * screens the photo and the text sit side by side and swap sides from one
- * section to the next; on narrow ones the photo comes first and the text under it.
+ * screens the text runs around the photo as in a newspaper: beside it first,
+ * and across the whole width once it is past the photo's lower edge. The photo
+ * swaps sides from one section to the next. On narrow screens the photo comes
+ * first and the text under it.
  */
 async function Sections({ lang, t }: Copy) {
   const sections = await getAboutSections();
@@ -54,9 +66,9 @@ async function Sections({ lang, t }: Copy) {
             key={section.id}
             // the first section is at the top of the page: it enters as the page appears
             atOnce={i === 0}
-            className={`${row} ${i % 2 ? "lg:flex-row-reverse" : "lg:flex-row"}`}
+            className={row}
           >
-            <div className={frame}>
+            <div className={`${frame} ${i % 2 ? "lg:float-right lg:ml-16" : "lg:float-left lg:mr-16"}`}>
               {/* Already sized and compressed by the backend. A section's
                   title, right beside the photo, introduces it; a photo of a
                   section without one is counted, like the number beside it. */}
@@ -71,8 +83,9 @@ async function Sections({ lang, t }: Copy) {
               />
             </div>
 
-            {/* centred against the photo while it is the shorter of the two */}
-            <div className="min-w-0 lg:flex-1 lg:self-center">
+            {/* not a box of its own beside the photo: its lines are what the
+                photo pushes aside, so they take the full width below it */}
+            <div className="min-w-0">
               <div aria-hidden className="flex items-center gap-3.5">
                 <span className="font-display text-[34px] leading-none text-gold sm:text-[40px]">
                   {String(i + 1).padStart(2, "0")}
@@ -107,9 +120,10 @@ function SectionsSkeleton() {
   return (
     <div aria-hidden className={`${list} animate-pulse`}>
       {Array.from({ length: 2 }).map((_, i) => (
-        <div key={i} className={`${row} ${i % 2 ? "lg:flex-row-reverse" : "lg:flex-row"}`}>
+        <div key={i} className={`${skeletonRow} ${i % 2 ? "lg:flex-row-reverse" : "lg:flex-row"}`}>
           <div className="aspect-[4/3] rounded-[14px] border border-cream/10 bg-surface sm:aspect-[16/9] lg:aspect-[5/4] lg:flex-1" />
-          <div className="lg:flex-1 lg:self-center">
+          {/* from the top, where the text of a section starts */}
+          <div className="lg:flex-1">
             <div className="h-9 w-40 rounded bg-cream/[0.07]" />
             <div className="mt-5 h-8 w-[min(320px,80%)] rounded bg-cream/[0.07]" />
             {Array.from({ length: 4 }).map((_, n) => (
