@@ -21,7 +21,7 @@ type Props = {
  */
 export function PageIntro({ lang, eyebrow, title, subtitle, lead }: Props) {
   return (
-    <section className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6 pt-10 sm:pt-16 lg:pl-5">
+    <section className="flex flex-wrap items-center justify-between gap-x-12 gap-y-6 pt-10 sm:pt-16 lg:pl-5">
       <div className="min-w-0 flex-[1_1_420px]">
         <p className="caps eyebrow enter">{displayCase(eyebrow, lang)}</p>
         <h1>
@@ -42,7 +42,7 @@ export function PageIntro({ lang, eyebrow, title, subtitle, lead }: Props) {
       </div>
 
       {lead && (
-        <p className="enter enter-4 mb-1.5 flex-[0_1_380px] text-[18px] font-light leading-[26px] text-body">{lead}</p>
+        <p className="enter enter-4 flex-[0_1_380px] text-[18px] font-light leading-[26px] text-body">{lead}</p>
       )}
     </section>
   );
