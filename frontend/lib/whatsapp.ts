@@ -58,7 +58,13 @@ export function buildCourseMessage(
   return lines.join("\n");
 }
 
-export function whatsappUrl(message?: string) {
-  const base = `https://wa.me/${site.whatsappNumber}`;
+/**
+ * The address that opens a WhatsApp chat, with `message` typed in. It is the
+ * studio's chat, unless `number` names another: the artist's own, for a
+ * booking made with them (digits with the country code; anything else in it
+ * is dropped). An empty `number` is the studio's.
+ */
+export function whatsappUrl(message?: string, number?: string | null) {
+  const base = `https://wa.me/${number?.replace(/\D/g, "") || site.whatsappNumber}`;
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }

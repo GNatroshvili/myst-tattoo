@@ -4,12 +4,12 @@ import { displayCase, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { faqData } from "@/lib/seo";
 import { localized } from "@/lib/types";
-import { whatsappUrl } from "@/lib/whatsapp";
 import { FaqList } from "./FaqList";
 import { JsonLd } from "./JsonLd";
 import { Reveal } from "./motion/Reveal";
 import { StarRule } from "./StarRule";
 import { ArrowUpRightIcon } from "./ui/Icons";
+import { WhatsAppLink } from "./WhatsAppLink";
 
 type Props = { lang: Locale; dict: Dictionary };
 
@@ -57,14 +57,9 @@ function Section({ lang, dict, children }: Props & { children: ReactNode }) {
         </h2>
         <StarRule className="-ml-[5px] mt-5" star="h-[26px] w-[26px]" />
         <p className="mt-6 max-w-[380px] text-[17px] font-light leading-[25px] text-body">{t.lead}</p>
-        <a
-          href={whatsappUrl()}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="link-arrow mt-3 min-h-11 gap-2.5 text-[17px]"
-        >
+        <WhatsAppLink className="link-arrow mt-3 min-h-11 gap-2.5 text-[17px]">
           {t.ask} <ArrowUpRightIcon className="h-[13px] w-[13px]" />
-        </a>
+        </WhatsAppLink>
       </Reveal>
       <Reveal delay={0.12} className="min-w-0">
         {children}

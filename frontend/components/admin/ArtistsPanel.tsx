@@ -145,6 +145,7 @@ function ArtistForm({ artist: opened, styles, tattoos, piercings, reload, explai
   const [bioKa, setBioKa] = useState(artist?.bio.ka ?? "");
   const [bioEn, setBioEn] = useState(artist?.bio.en ?? "");
   const [instagram, setInstagram] = useState(artist?.instagramUrl ?? "");
+  const [phone, setPhone] = useState(artist?.phone ? `+${artist.phone}` : "");
   const [photo, setPhoto] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   /** what the person ticked and unticked among the tattoos, and among the piercings */
@@ -189,6 +190,7 @@ function ArtistForm({ artist: opened, styles, tattoos, piercings, reload, explai
     body.set("bioKa", bioKa);
     body.set("bioEn", bioEn);
     body.set("instagramUrl", instagram);
+    body.set("phone", phone);
     // for a new artist always; for an existing one only when changed here (see `ticksIn`)
     if (!artist || attached.changed) body.set("tattoos", JSON.stringify([...attached.picked]));
     if (!artist || pierced.changed) body.set("piercings", JSON.stringify([...pierced.picked]));
@@ -308,6 +310,27 @@ function ArtistForm({ artist: opened, styles, tattoos, piercings, reload, explai
             className="field h-[46px] px-3.5"
           />
         </label>
+
+        <div>
+          <label>
+            <span className="field-label mb-2">ტელეფონის ნომერი (WhatsApp)</span>
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              maxLength={40}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="მაგ.: 599 12 34 56 ან +995 599 12 34 56"
+              className="field h-[46px] px-3.5"
+            />
+          </label>
+          <Hint className="mt-2">
+            არასავალდებულო. თუ ნომერს ჩაწერ, ამ არტისტთან გაკეთებული ჯავშანი (მისი ბარათიდან ან მისი
+            გვერდიდან) პირდაპირ ამ ნომრის WhatsApp-ზე მივა. თუ ცარიელს დატოვებ, ჯავშანი ჩვეულებრივად,
+            სტუდიის ნომერზე გაიგზავნება.
+          </Hint>
+        </div>
 
         <div>
           <span className="field-label mb-2">ფოტო</span>
@@ -497,6 +520,8 @@ export function ArtistsPanel({ artists, styles, tattoos, piercings, reload, expl
                       artist.styles.map((s) => s.name.ka).join(" / "),
                       `${artist.tattooCount ?? 0} ტატუ`,
                       `${artist.piercingCount ?? 0} პირსინგი`,
+                      // where this artist's bookings go, when not to the studio's number
+                      artist.phone && `ჯავშანი: +${artist.phone}`,
                     ]
                       .filter(Boolean)
                       .join(" · ")}

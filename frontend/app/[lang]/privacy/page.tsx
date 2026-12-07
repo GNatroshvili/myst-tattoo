@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { JumpLink } from "@/components/JumpLink";
 import { StarRule } from "@/components/StarRule";
 import { CalendarIcon } from "@/components/ui/Icons";
+import { WhatsAppLink } from "@/components/WhatsAppLink";
 import { getPrivacy } from "@/lib/api";
 import { postDay } from "@/lib/blog";
 import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
@@ -15,7 +16,6 @@ import { policyBlocks, policyParts, standardPolicy } from "@/lib/privacy";
 import { breadcrumbData, pageMetadata } from "@/lib/seo";
 import { instagramDmUrl, site } from "@/lib/site";
 import { localized } from "@/lib/types";
-import { whatsappUrl } from "@/lib/whatsapp";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/privacy">): Promise<Metadata> {
   const { lang } = await params;
@@ -121,9 +121,7 @@ async function Policy({ lang, t }: Copy) {
         <div className="mt-12 rounded-[14px] border border-cream/16 bg-[radial-gradient(90%_160%_at_85%_80%,rgba(125,46,85,0.72),rgba(125,46,85,0)_72%),linear-gradient(90deg,#120c0e,#170d12)] px-6 pb-6 pt-[22px] sm:px-7">
           <h2 className="text-[16px] leading-[22px] text-cream">{t.contactTitle}</h2>
           <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2.5">
-            <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" className="btn btn-gold btn-sm">
-              {t.whatsapp}
-            </a>
+            <WhatsAppLink className="btn btn-gold btn-sm">{t.whatsapp}</WhatsAppLink>
             <a
               href={instagramDmUrl(site.instagram[0].handle)}
               target="_blank"

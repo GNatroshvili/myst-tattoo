@@ -71,7 +71,7 @@ still go to `backend/uploads/` and the database is the local MongoDB.
    | Name | Value |
    | --- | --- |
    | `API_URL` | The backend's production address, e.g. `https://<backend>.vercel.app` (no trailing slash) |
-   | `NEXT_PUBLIC_WHATSAPP_NUMBER` | The studio's WhatsApp number, digits only |
+   | `NEXT_PUBLIC_WHATSAPP_NUMBER` | The studio's WhatsApp number, digits only. Used while no number is saved in the admin panel ("Contact"); a number saved there takes its place |
    | `SITE_URL` | The site's public address, exactly as visitors should see it: `https://` and the domain, e.g. `https://myststudio.net`. Every page tells search engines its own address with it (the canonical link, the other-language links, link previews, `/sitemap.xml`, `/robots.txt`). Without it Vercel's production domain for the project is used; set it as soon as the project has more than one domain (with and without `www`), so the one you want listed is the one named |
    | `GOOGLE_SITE_VERIFICATION` | Optional. The code Google Search Console gives under "HTML tag" (only the value of `content`), to prove the site is yours |
    | `BING_SITE_VERIFICATION` | Optional. The same for Bing Webmaster Tools (the `msvalidate.01` value) |

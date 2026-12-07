@@ -1,10 +1,10 @@
 import { useId } from "react";
 import { displayCase, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
-import { whatsappUrl } from "@/lib/whatsapp";
 import { Reveal } from "./motion/Reveal";
 import { ArrowRightIcon } from "./ui/Icons";
 import { VoucherCard } from "./VoucherCard";
+import { WhatsAppLink } from "./WhatsAppLink";
 
 export function GiftVouchers({ lang, t }: { lang: Locale; t: Dictionary["vouchers"] }) {
   // unique per instance: a hidden copy of the page can share the document
@@ -33,14 +33,12 @@ export function GiftVouchers({ lang, t }: { lang: Locale; t: Dictionary["voucher
       <VoucherCard />
 
       {/* opens WhatsApp with a ready-made request for a voucher, as the booking form does */}
-      <a
-        href={whatsappUrl(t.message)}
-        target="_blank"
-        rel="noopener noreferrer"
+      <WhatsAppLink
+        message={t.message}
         className="btn btn-outline-gold relative z-[1] md:col-start-1 md:row-start-2 md:self-start lg:col-start-3 lg:row-start-1 lg:self-center"
       >
         {t.cta} <ArrowRightIcon className="h-3 w-[18px]" />
-      </a>
+      </WhatsAppLink>
     </Reveal>
   );
 }

@@ -150,6 +150,14 @@ export type PrivacyPolicy = {
   updatedAt: string;
 };
 
+/** The studio's phone number as the admin panel saved it. */
+export type Studio = {
+  /** digits only, with the country code; "" while none is saved and the site uses the number it carries */
+  phone: string;
+  /** when it was last saved; null if never */
+  updatedAt: string | null;
+};
+
 /** An artist. One record serves both sites: the nickname and the bio are in both languages. */
 export type Artist = ArtistBrief & {
   styles: Style[];
@@ -157,6 +165,12 @@ export type Artist = ArtistBrief & {
   bio: Localized;
   /** "" when the artist has no Instagram */
   instagramUrl: string;
+  /**
+   * The artist's own WhatsApp number, digits only with the country code. A
+   * booking made from their card or profile goes to it; "" (or nothing, from
+   * a backend older than the field) sends it to the studio's number.
+   */
+  phone?: string;
   /** come with the list of artists: a tattoo artist has tattoos, a piercer has piercings */
   tattooCount?: number;
   piercingCount?: number;

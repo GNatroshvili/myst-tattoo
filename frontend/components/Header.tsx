@@ -84,7 +84,12 @@ export function Header({ lang, nav: t, common, switcherLabel }: Props) {
   // the home page has the form further down, and "Book" scrolls to it; from
   // anywhere else the form is a page of its own
   const onHome = pathname === localePath(lang);
-  const bookHref = onHome ? localePath(lang, "#idea") : bookPath(lang);
+  // On an artist's profile "Book" books with that artist, as the profile's
+  // own buttons do: the form then names them, and the booking goes to their
+  // own number where the admin panel gives them one. The profile's address
+  // ends in the artist's slug ("/ka/artists/anna").
+  const [, artist] = new RegExp(`^${localePath(lang, "/artists")}/([a-z0-9-]+)/?$`, "i").exec(pathname) ?? [];
+  const bookHref = onHome ? localePath(lang, "#idea") : bookPath(lang, { artist });
   const BookLink = onHome ? JumpLink : Link;
   // a page under a section (an artist's profile) keeps that section lit
   const isActive = (item: (typeof items)[number]) =>

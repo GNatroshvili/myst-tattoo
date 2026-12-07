@@ -3,6 +3,7 @@ import Link from "next/link";
 import { bookPath, localePath, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { site } from "@/lib/site";
+import { getStudioContact } from "@/lib/studio";
 import { ConsentSettings } from "./Analytics";
 import { JumpLink } from "./JumpLink";
 import { ArrowRightIcon, CalendarIcon, InstagramIcon, MapPinIcon } from "./ui/Icons";
@@ -21,6 +22,16 @@ async function Year() {
   "use cache";
   cacheLife("days");
   return new Intl.DateTimeFormat("en", { timeZone: site.timeZone, year: "numeric" }).format(new Date());
+}
+
+/** The studio's phone number, as a link that calls it: the one set in the admin panel, or the site's own. */
+async function Phone({ aria }: { aria: string }) {
+  const { tel, display } = await getStudioContact();
+  return (
+    <a href={`tel:${tel}`} aria-label={aria.replace("{phone}", display)} className={`whitespace-nowrap ${link}`}>
+      {display}
+    </a>
+  );
 }
 
 /**
@@ -60,13 +71,7 @@ export function Footer({ lang, dict, home = false }: { lang: Locale; dict: Dicti
               </span>
               {hoursAfter}
               <br />
-              <a
-                href={`tel:${site.phone}`}
-                aria-label={t.phoneAria.replace("{phone}", site.phoneDisplay)}
-                className={`whitespace-nowrap ${link}`}
-              >
-                {site.phoneDisplay}
-              </a>
+              <Phone aria={t.phoneAria} />
             </span>
           </address>
         </div>

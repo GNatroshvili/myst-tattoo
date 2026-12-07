@@ -6,10 +6,11 @@ import { bookServices, displayCase, localeTags, type BookPreset, type Locale } f
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { instagramDmUrl, site } from "@/lib/site";
 import { localized } from "@/lib/types";
-import { whatsappUrl } from "@/lib/whatsapp";
+import { getStudioContact } from "@/lib/studio";
 import { IdeaForm, IdeaFormSkeleton } from "./IdeaForm";
 import { Reveal } from "./motion/Reveal";
 import { SectionDivider } from "./SectionDivider";
+import { WhatsAppLink } from "./WhatsAppLink";
 
 type FormCopy = Dictionary["form"];
 
@@ -23,7 +24,7 @@ async function IdeaFormWithDays({ lang, t, preset }: { lang: Locale; t: FormCopy
   // sent is the backend's own. An unknown slug books with no artist chosen,
   // and so does a backend that cannot be read: the form still works without.
   const { artist: slug, service } = (await preset) ?? {};
-  const booked = slug ? await orNothing(getArtist(slug)) : null;
+  const [booked, studio] = await Promise.all([slug ? orNothing(getArtist(slug)) : null, getStudioContact()]);
   const intl = localeTags[lang].intl;
   const days = getUpcomingDays(DAYS_AHEAD, site.timeZone, {
     intl,
@@ -37,6 +38,10 @@ async function IdeaFormWithDays({ lang, t, preset }: { lang: Locale; t: FormCopy
       names={getCalendarNames(intl)}
       t={t}
       artist={booked ? localized(booked.nickname, lang) : null}
+      // the artist's own WhatsApp, where the admin panel gave them one: the
+      // booking goes there, and to the studio's number otherwise
+      artistNumber={booked?.phone || null}
+      studioNumber={studio.whatsapp}
       // the dictionary lists the services in the order the address names them
       service={service ? t.services[bookServices.indexOf(service)] : undefined}
     />
@@ -127,14 +132,7 @@ export function IdeaSection({ lang, dict, page = false, preset }: Props) {
           >
             <Sub className="text-[16px] leading-[22px] text-cream">{t.directTitle}</Sub>
             <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2.5">
-              <a
-                href={whatsappUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-gold btn-sm"
-              >
-                {t.whatsapp}
-              </a>
+              <WhatsAppLink className="btn btn-gold btn-sm">{t.whatsapp}</WhatsAppLink>
               <a
                 href={instagramDmUrl(site.instagram[0].handle)}
                 target="_blank"

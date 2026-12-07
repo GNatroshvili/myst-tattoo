@@ -32,6 +32,8 @@ export const artist = (doc, extra = {}) => ({
   styles: (doc.styles ?? []).map(style).filter(Boolean),
   bio: both(doc.bio),
   instagramUrl: doc.instagramUrl ?? "",
+  /** the artist's own WhatsApp number, digits only; "" when their bookings go to the studio's */
+  phone: doc.phone ?? "",
   photo: image(doc.photo),
   ...extra,
 });
@@ -140,6 +142,14 @@ export const privacy = (doc) => ({
   body: both(doc.body),
   /** when the text was last saved: the "last updated" date the site shows */
   updatedAt: doc.updatedAt,
+});
+
+/** The studio's phone number as the admin panel saved it; `doc` is null while nothing was ever saved. */
+export const studio = (doc) => ({
+  /** digits only, with the country code; "" while the site uses the number it carries */
+  phone: doc?.phone ?? "",
+  /** when it was last saved; null if never */
+  updatedAt: doc?.updatedAt ?? null,
 });
 
 export const tattoo = (doc) => ({

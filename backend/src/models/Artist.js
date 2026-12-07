@@ -28,6 +28,12 @@ const artistSchema = new mongoose.Schema(
       ka: { type: String, default: "", trim: true, maxlength: 1200 },
     },
     instagramUrl: { type: String, default: "" },
+    /**
+     * The artist's own WhatsApp number, digits only with the country code
+     * ("995599123456"). A booking made from the artist's card or profile is
+     * sent to it; "" sends it to the studio's number, as every other booking.
+     */
+    phone: { type: String, default: "" },
     photo: { type: imageSchema, default: null },
     /** where the admin panel put the artist in the list; a new one goes to the end (utils/order.js) */
     position,

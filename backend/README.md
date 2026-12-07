@@ -131,7 +131,7 @@ The piercing page has a price list and a gallery:
 | GET | `/api/artists` | | All artists in the admin panel's order, each with `tattooCount` and `piercingCount` |
 | PUT | `/api/artists/order` | yes | `{ ids }`: every artist's id once, first to last → the list in that order |
 | GET | `/api/artists/:key` | | One artist by id or slug, with their `tattoos` and `piercings`, `tattooCount`, `piercingCount`, and what their profile's filters offer: `tattooStyles` and `piercingZones`. `?style=` keeps only their tattoos in that style, `?zone=` only their piercings in that zone (one they have none in filters nothing). A slug the artist had before a rename still finds them; `slug` in the answer is the current one |
-| POST | `/api/artists` | yes | Form: `nicknameKa`, `nicknameEn`, `bioKa`, `bioEn`, `styles`, `instagramUrl`, `photo`, `tattoos`, `piercings` |
+| POST | `/api/artists` | yes | Form: `nicknameKa`, `nicknameEn`, `bioKa`, `bioEn`, `styles`, `instagramUrl`, `phone`, `photo`, `tattoos`, `piercings`. `phone` is the artist's own WhatsApp number (kept as digits with the country code; a local Georgian mobile number gets 995): bookings made from their card or profile go to it, and with none they go to the studio's |
 | PATCH | `/api/artists/:key` | yes | Same fields, only those sent change; `removePhoto=true` drops the photo. A new `nicknameEn` gives the profile a new slug, and the old one keeps leading to it |
 | DELETE | `/api/artists/:key` | yes | Their tattoos and piercings stay, attached to nobody |
 | GET | `/api/tattoos` | | All tattoos in the admin panel's order; `?artist=` (an id or slug) and `?style=` (an id) keep only theirs (an unknown one: none); `?featured=1` only those picked for the home page; `?limit=4` |
@@ -178,6 +178,8 @@ The piercing page has a price list and a gallery:
 | GET | `/api/privacy` | | The privacy policy's text as saved in the admin panel (`body`, `updatedAt`); 404 while none is saved, and the site then shows its standard text |
 | PUT | `/api/privacy` | yes | JSON: `body: { ka, en }` (at least one). An empty line separates paragraphs; a line that begins with `#` is a heading |
 | DELETE | `/api/privacy` | yes | Drops the saved text: the page goes back to the standard one |
+| GET | `/api/studio` | | The studio's phone number as set in the admin panel: `phone` (digits with the country code; `""` while none is saved, and the site then uses the number it carries) and `updatedAt` |
+| PUT | `/api/studio` | yes | JSON: `phone`. Typed as people write numbers; kept as digits with the country code (a local Georgian mobile number gets 995). `""` drops the saved number |
 | GET | `/api/piercings` | | All piercing photos in the admin panel's order; `?zone=` (an id) keeps those in one of its places, `?artist=` an artist's (an unknown one: none); `?limit=4` |
 | GET | `/api/piercings/filters` | | What the piercing gallery's filter offers: `{ zones }`, the zones that have photos, in the price list's order |
 | PUT | `/api/piercings/order` | yes | `{ ids }`: every piercing's id once, first to last → the list in that order |
@@ -209,8 +211,8 @@ src/
   app.js             # express app, middleware, route mounting
   config/            # environment values, mongoose connection
   routes/index.js    # every route and who may call it
-  controllers/       # request handlers: auth, styles, artists, tattoos, piercing zones, piercings, blog topics, blog posts, the course, the about page's sections, the home page's figures, the FAQ, the privacy policy
-  models/            # mongoose schemas: Style, Artist, Tattoo, PiercingZone, PiercingPlace, Piercing, BlogTopic, BlogPost, Course, AboutSection, Stat, Faq, Privacy
+  controllers/       # request handlers: auth, styles, artists, tattoos, piercing zones, piercings, blog topics, blog posts, the course, the about page's sections, the home page's figures, the FAQ, the privacy policy, the studio's phone number
+  models/            # mongoose schemas: Style, Artist, Tattoo, PiercingZone, PiercingPlace, Piercing, BlogTopic, BlogPost, Course, AboutSection, Stat, Faq, Privacy, Studio
   middleware/        # admin session (auth.js), photo upload (upload.js)
   utils/             # photo storage, slugs, input checks, API output, upgrading older records
   scripts/           # starting styles, demo data, moving data to Atlas and Blob

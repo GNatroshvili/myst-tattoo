@@ -146,6 +146,8 @@ export function errorText(err: unknown): string {
       return "სახელი ორივე ენაზე შეავსე: ქართულად და ინგლისურად.";
     case "bad_instagram":
       return "Instagram-ის ბმული არასწორია. ჩაწერე @სახელი ან instagram.com-ის სრული ბმული.";
+    case "bad_phone":
+      return "ტელეფონის ნომერი არასწორია. ჩაწერე ციფრებით, მაგ.: 599 12 34 56 ან +995 599 12 34 56.";
     default:
       return `შეცდომა: ${err.message}`;
   }

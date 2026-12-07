@@ -18,6 +18,7 @@ import { dictionaryFor, getDictionary, type Dictionary, type Locale } from "@/li
 import { bookPath, displayCase, hasLocale } from "@/lib/i18n/config";
 import { breadcrumbData, pageMetadata } from "@/lib/seo";
 import { instagramDmUrl, site } from "@/lib/site";
+import { getStudioContact } from "@/lib/studio";
 import { localized, type CoursePhoto } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/course">): Promise<Metadata> {
@@ -102,7 +103,7 @@ function Intro({ lang, t, title, children }: Copy & { title: string; children?: 
 
 /** The course, read from the backend when the page is requested. */
 async function CourseContent({ lang, t }: Copy) {
-  const course = await getCourse();
+  const [course, studio] = await Promise.all([getCourse(), getStudioContact()]);
 
   if (!course) {
     return (
@@ -165,6 +166,7 @@ async function CourseContent({ lang, t }: Copy) {
           lang={lang}
           course={title}
           instagramUrl={instagramDmUrl(site.instagram[0].handle)}
+          number={studio.whatsapp}
           t={t.signup}
         />
       </Reveal>

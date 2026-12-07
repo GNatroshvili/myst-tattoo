@@ -2,9 +2,24 @@
  * Central place for studio details and navigation.
  * Values prefixed NEXT_PUBLIC_ can be overridden from .env.local.
  * Everything a visitor reads lives in lib/i18n/dictionaries instead.
+ *
+ * The phone number here is the one the site carries. The admin panel can set
+ * another, which then takes its place on every page (lib/studio.ts): pages
+ * ask `getStudioContact` for the number, and this one is what they get while
+ * none is saved there, or the backend cannot be read.
  */
 /** The studio's WhatsApp number, used when NEXT_PUBLIC_WHATSAPP_NUMBER is not set. */
 const WHATSAPP_NUMBER = "995505052449";
+
+/**
+ * A number (digits with the country code) as people read it: a Georgian one
+ * grouped the way the studio's Google profile shows it, "+995 505 05 24 49";
+ * any other as "+" and its digits.
+ */
+export function phoneDisplay(digits: string) {
+  const georgian = /^995(\d{3})(\d{2})(\d{2})(\d{2})$/.exec(digits);
+  return georgian ? `+995 ${georgian.slice(1).join(" ")}` : `+${digits}`;
+}
 
 /**
  * A number as wa.me links need it: digits only, with the country code. Spaces,
@@ -48,7 +63,7 @@ export const site = {
    */
   phone: `+${WHATSAPP_NUMBER}`,
   /** the same number as people read it, grouped the way the profile shows it */
-  phoneDisplay: `+${WHATSAPP_NUMBER.slice(0, 3)} ${WHATSAPP_NUMBER.slice(3, 6)} ${WHATSAPP_NUMBER.slice(6, 8)} ${WHATSAPP_NUMBER.slice(8, 10)} ${WHATSAPP_NUMBER.slice(10)}`,
+  phoneDisplay: phoneDisplay(WHATSAPP_NUMBER),
   address: {
     street: { en: "23 Akaki Shanidze St", ka: "აკაკი შანიძის ქ. 23" },
     city: { en: "Tbilisi", ka: "თბილისი" },

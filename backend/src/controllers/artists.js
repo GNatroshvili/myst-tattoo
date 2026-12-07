@@ -7,6 +7,7 @@ import { discardImage, saveImage } from "../utils/images.js";
 import * as serialize from "../utils/serialize.js";
 import { one } from "../utils/filters.js";
 import { ARTIST_ORDER, nextPosition, saveOrder } from "../utils/order.js";
+import { phoneNumber } from "../utils/phone.js";
 import { uniqueSlug } from "../utils/slug.js";
 import { PIERCING_ORDER, populatedPiercings } from "./piercings.js";
 import { TATTOO_ORDER, populatedTattoos } from "./tattoos.js";
@@ -187,6 +188,8 @@ export async function createArtist(req, res) {
       en: text(req.body.bioEn, { field: "English bio", max: 1200 }),
     },
     instagramUrl: instagramUrl(req.body.instagramUrl),
+    // the artist's own WhatsApp; without one their bookings go to the studio's number
+    phone: phoneNumber(req.body.phone),
   };
   const tattoos = await readWorks(Tattoo, req.body.tattoos, "tattoos");
   const piercings = await readWorks(Piercing, req.body.piercings, "piercings");
@@ -237,6 +240,7 @@ export async function updateArtist(req, res) {
   if (body.bioKa !== undefined) artist.bio.ka = text(body.bioKa, { field: "Georgian bio", max: 1200 });
   if (body.bioEn !== undefined) artist.bio.en = text(body.bioEn, { field: "English bio", max: 1200 });
   if (body.instagramUrl !== undefined) artist.instagramUrl = instagramUrl(body.instagramUrl);
+  if (body.phone !== undefined) artist.phone = phoneNumber(body.phone);
   const tattoos = await readWorks(Tattoo, body.tattoos, "tattoos");
   const piercings = await readWorks(Piercing, body.piercings, "piercings");
 

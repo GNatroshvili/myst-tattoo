@@ -8,6 +8,7 @@ import { MotionProvider } from "@/components/motion/MotionProvider";
 import { shareImage, studioData, websiteData } from "@/lib/seo";
 import { site } from "@/lib/site";
 import { siteOrigin } from "@/lib/site-url";
+import { getStudioContact } from "@/lib/studio";
 import { fontVariables } from "../fonts";
 import "../globals.css";
 
@@ -83,7 +84,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </noscript>
         <MotionProvider>{children}</MotionProvider>
         {/* the studio and the website, described to search engines on every page */}
-        <JsonLd data={[studioData(lang, dictionaryFor(lang).meta.description), websiteData()]} />
+        <JsonLd
+          data={[studioData(lang, dictionaryFor(lang).meta.description, await getStudioContact()), websiteData()]}
+        />
         {/* Google Analytics, once the visitor allows it in the banner it shows */}
         <Analytics lang={lang} t={dictionaryFor(lang).consent} />
       </body>

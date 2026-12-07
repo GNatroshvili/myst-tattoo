@@ -35,6 +35,8 @@ app/
     book/             # the booking form on a page of its own: where "Book" leads from every page but home (not in the menu, sitemap or search)
     privacy/          # the privacy policy: the admin panel's text, or the standard one in lib/privacy.ts
   admin/              # the admin panel (Georgian only, kept out of search engines)
+    status/           # what this deployment is and whether it reaches its backend
+    refresh/          # called by the panel after the studio's number is saved: the pages read the new one
 components/
   Header.tsx          # nav + mobile menu (client)
   Hero.tsx            # headline + CTA over the studio film, which fills the section
@@ -51,8 +53,9 @@ components/
   Faq.tsx             # frequently asked questions from the admin panel; left out while there are none (server)
   FaqList.tsx         # the questions, each opening its answer (client)
   IdeaSection.tsx     # "Tell us your idea" layout (server)
-  IdeaForm.tsx        # booking form -> WhatsApp deep link (client)
+  IdeaForm.tsx        # booking form -> WhatsApp deep link (client): to the artist's own number when the admin panel gives them one, else the studio's
   CourseSignup.tsx    # the /course page's sign-up card -> WhatsApp deep link (client)
+  WhatsAppLink.tsx    # a link that opens a WhatsApp chat with the studio, on its number of the moment (server)
   PageIntro.tsx       # the opening of an inner page: eyebrow, title and subtitle (one h1), lead
   PhotoFrame.tsx      # a framed photo, or the placeholder that holds its place
   WorkTile.tsx        # one piece in a gallery; WorkModal.tsx is the window it opens
@@ -65,6 +68,7 @@ components/
   ui/Icons.tsx
 lib/
   site.ts             # studio details: name, address, hours, phone, Instagram, navigation
+  studio.ts           # the studio's phone number: the one saved in the admin panel ("Contact"), or site.ts's while none is (server only)
   site-url.ts         # the site's public address (SITE_URL), for canonical addresses, the sitemap and robots.txt
   seo.ts              # a page's <head> (title, description, canonical, hreflang, link preview) and its schema.org data
   i18n/               # the two languages: config.ts (paths, labels) and dictionaries/en.ts, ka.ts (every word a visitor reads)
@@ -90,6 +94,8 @@ What a search engine or a link preview is told about a page is written in one pl
   website on every page, the path to the page (`BreadcrumbList`) on inner pages, the home page's questions
   (`FAQPage`), an artist (`Person`) and an article (`BlogPosting`) on their own pages.
 - The studio's address, hours and phone are in `lib/site.ts` and must match its Google Business Profile.
+  The phone number can also be set in the admin panel ("Contact"); a number saved there replaces
+  `lib/site.ts`'s on every page (`lib/studio.ts`), so keep the profile in step with it.
 - All addresses start with `SITE_URL` (see `.env.example`); set `GOOGLE_SITE_VERIFICATION` /
   `BING_SITE_VERIFICATION` to prove ownership in the search consoles.
 - For crawlers the answer waits until the page's `<head>` is complete and carries the page's true status
