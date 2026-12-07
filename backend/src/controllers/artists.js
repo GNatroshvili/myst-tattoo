@@ -38,6 +38,26 @@ function instagramUrl(value) {
   return `https://instagram.com/${handle}`;
 }
 
+/**
+ * The artist's WhatsApp number as wa.me links need it: digits only, with the
+ * country code. It may be typed the way people write numbers ("+995 599 12 34
+ * 56", "(599) 12-34-56"), and a Georgian mobile number written the local way
+ * gets its 995 in front. Returns "" when nothing was entered: bookings with
+ * the artist then go to the studio's number.
+ */
+function phoneNumber(value) {
+  const raw = text(value, { field: "Phone number", max: 40 });
+  if (!raw) return "";
+  // digits, and what people put between and around them; anything else is not a number
+  if (!/^\+?[\d\s().-]+$/.test(raw)) throw badRequest("The phone number is not valid", "bad_phone");
+  // "00" in front is the other way of writing "+"
+  const digits = raw.replace(/\D/g, "").replace(/^00/, "");
+  const full = /^5\d{8}$/.test(digits) ? `995${digits}` : digits;
+  // the length of a number with its country code (E.164)
+  if (full.length < 8 || full.length > 15) throw badRequest("The phone number is not valid", "bad_phone");
+  return full;
+}
+
 /** The nickname in one language; it cannot be empty. */
 function readNickname(value, language) {
   const nickname = text(value, { field: `${language} nickname`, max: 60 });
@@ -187,6 +207,7 @@ export async function createArtist(req, res) {
       en: text(req.body.bioEn, { field: "English bio", max: 1200 }),
     },
     instagramUrl: instagramUrl(req.body.instagramUrl),
+    phone: phoneNumber(req.body.phone),
   };
   const tattoos = await readWorks(Tattoo, req.body.tattoos, "tattoos");
   const piercings = await readWorks(Piercing, req.body.piercings, "piercings");
@@ -237,6 +258,7 @@ export async function updateArtist(req, res) {
   if (body.bioKa !== undefined) artist.bio.ka = text(body.bioKa, { field: "Georgian bio", max: 1200 });
   if (body.bioEn !== undefined) artist.bio.en = text(body.bioEn, { field: "English bio", max: 1200 });
   if (body.instagramUrl !== undefined) artist.instagramUrl = instagramUrl(body.instagramUrl);
+  if (body.phone !== undefined) artist.phone = phoneNumber(body.phone);
   const tattoos = await readWorks(Tattoo, body.tattoos, "tattoos");
   const piercings = await readWorks(Piercing, body.piercings, "piercings");
 

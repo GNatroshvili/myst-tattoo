@@ -32,6 +32,8 @@ export const artist = (doc, extra = {}) => ({
   styles: (doc.styles ?? []).map(style).filter(Boolean),
   bio: both(doc.bio),
   instagramUrl: doc.instagramUrl ?? "",
+  /** the artist's own WhatsApp number, digits only; "" when their bookings go to the studio's */
+  phone: doc.phone ?? "",
   photo: image(doc.photo),
   ...extra,
 });

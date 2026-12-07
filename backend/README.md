@@ -131,7 +131,7 @@ The piercing page has a price list and a gallery:
 | GET | `/api/artists` | | All artists in the admin panel's order, each with `tattooCount` and `piercingCount` |
 | PUT | `/api/artists/order` | yes | `{ ids }`: every artist's id once, first to last → the list in that order |
 | GET | `/api/artists/:key` | | One artist by id or slug, with their `tattoos` and `piercings`, `tattooCount`, `piercingCount`, and what their profile's filters offer: `tattooStyles` and `piercingZones`. `?style=` keeps only their tattoos in that style, `?zone=` only their piercings in that zone (one they have none in filters nothing). A slug the artist had before a rename still finds them; `slug` in the answer is the current one |
-| POST | `/api/artists` | yes | Form: `nicknameKa`, `nicknameEn`, `bioKa`, `bioEn`, `styles`, `instagramUrl`, `photo`, `tattoos`, `piercings` |
+| POST | `/api/artists` | yes | Form: `nicknameKa`, `nicknameEn`, `bioKa`, `bioEn`, `styles`, `instagramUrl`, `phone`, `photo`, `tattoos`, `piercings`. `phone` is the artist's own WhatsApp number (kept as digits with the country code; a local Georgian mobile number gets 995): bookings made from their card or profile go to it, and with none they go to the studio's |
 | PATCH | `/api/artists/:key` | yes | Same fields, only those sent change; `removePhoto=true` drops the photo. A new `nicknameEn` gives the profile a new slug, and the old one keeps leading to it |
 | DELETE | `/api/artists/:key` | yes | Their tattoos and piercings stay, attached to nobody |
 | GET | `/api/tattoos` | | All tattoos in the admin panel's order; `?artist=` (an id or slug) and `?style=` (an id) keep only theirs (an unknown one: none); `?featured=1` only those picked for the home page; `?limit=4` |

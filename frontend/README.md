@@ -51,7 +51,7 @@ components/
   Faq.tsx             # frequently asked questions from the admin panel; left out while there are none (server)
   FaqList.tsx         # the questions, each opening its answer (client)
   IdeaSection.tsx     # "Tell us your idea" layout (server)
-  IdeaForm.tsx        # booking form -> WhatsApp deep link (client)
+  IdeaForm.tsx        # booking form -> WhatsApp deep link (client): to the artist's own number when the admin panel gives them one, else the studio's
   CourseSignup.tsx    # the /course page's sign-up card -> WhatsApp deep link (client)
   PageIntro.tsx       # the opening of an inner page: eyebrow, title and subtitle (one h1), lead
   PhotoFrame.tsx      # a framed photo, or the placeholder that holds its place

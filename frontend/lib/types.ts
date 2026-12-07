@@ -157,6 +157,12 @@ export type Artist = ArtistBrief & {
   bio: Localized;
   /** "" when the artist has no Instagram */
   instagramUrl: string;
+  /**
+   * The artist's own WhatsApp number, digits only with the country code. A
+   * booking made from their card or profile goes to it; "" (or nothing, from
+   * a backend older than the field) sends it to the studio's number.
+   */
+  phone?: string;
   /** come with the list of artists: a tattoo artist has tattoos, a piercer has piercings */
   tattooCount?: number;
   piercingCount?: number;

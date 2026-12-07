@@ -37,6 +37,9 @@ async function IdeaFormWithDays({ lang, t, preset }: { lang: Locale; t: FormCopy
       names={getCalendarNames(intl)}
       t={t}
       artist={booked ? localized(booked.nickname, lang) : null}
+      // the artist's own WhatsApp, where the admin panel gave them one: the
+      // booking goes there, and to the studio's number otherwise
+      artistNumber={booked?.phone || null}
       // the dictionary lists the services in the order the address names them
       service={service ? t.services[bookServices.indexOf(service)] : undefined}
     />
