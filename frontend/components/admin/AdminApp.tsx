@@ -13,6 +13,7 @@ import type {
   PiercingZone,
   PrivacyPolicy,
   Stat,
+  Studio,
   Style,
   Tattoo,
 } from "@/lib/types";
@@ -26,6 +27,7 @@ import { LoginForm } from "./LoginForm";
 import { PiercingPanel } from "./PiercingPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 import { StatsPanel } from "./StatsPanel";
+import { StudioPanel } from "./StudioPanel";
 import { PasswordPanel } from "./PasswordPanel";
 import { StylesPanel } from "./StylesPanel";
 import { TattoosPanel } from "./TattoosPanel";
@@ -54,6 +56,8 @@ export type AdminData = {
   faqs: Faq[];
   /** the privacy policy's text; null while the site shows its standard one */
   privacy: PrivacyPolicy | null;
+  /** the studio's phone number as saved here; its `phone` is "" while the site uses the number it carries */
+  studio: Studio;
 };
 
 /** What every screen gets: the data, a way to re-read it, and error handling. */
@@ -81,6 +85,7 @@ const tabs = [
   { key: "about", label: "ჩვენ შესახებ", Panel: AboutPanel },
   { key: "stats", label: "მიღწევები", Panel: StatsPanel },
   { key: "faqs", label: "კითხვები", Panel: FaqPanel },
+  { key: "studio", label: "კონტაქტი", Panel: StudioPanel },
   { key: "privacy", label: "კონფიდენციალურობა", Panel: PrivacyPanel },
   { key: "password", label: "პაროლი", Panel: PasswordPanel },
 ] as const;
@@ -132,7 +137,7 @@ export function AdminApp() {
   const reload = useCallback(async () => {
     const mine = ++started.current;
     try {
-      const [artists, tattoos, piercings, zones, styles, posts, topics, course, about, stats, faqs, privacy] =
+      const [artists, tattoos, piercings, zones, styles, posts, topics, course, about, stats, faqs, privacy, studio] =
         await Promise.all([
           api<Artist[]>("/artists"),
           api<Tattoo[]>("/tattoos"),
@@ -148,13 +153,16 @@ export function AdminApp() {
           api<Faq[]>("/faqs"),
           // and here: no text has been saved, the site shows its standard one
           api<PrivacyPolicy>("/privacy").catch(missing),
+          // and here: a backend older than this setting has no number to give
+          api<Studio>("/studio").catch(missing),
         ]);
       // A read that started later is already on screen. It began after the
       // change this one was made for, so it has that change too: this answer
       // is dropped and whoever waited for it carries on with the newer data.
       if (mine < shown.current) return;
       shown.current = mine;
-      setData({ artists, tattoos, piercings, zones, styles, posts, topics, course, about, stats, faqs, privacy });
+      const kept = { artists, tattoos, piercings, zones, styles, posts, topics, course, about, stats, faqs, privacy };
+      setData({ ...kept, studio: studio ?? { phone: "", updatedAt: null } });
       setLoadError("");
     } catch (err) {
       if (mine < shown.current) return;
@@ -298,8 +306,8 @@ export function AdminApp() {
               }`}
             >
               {label}
-              {/* how many there are; the course and the policy are one thing each, the password is no data */}
-              {data && key !== "course" && key !== "privacy" && key !== "password" && (
+              {/* how many there are; the course, the studio's number and the policy are one thing each, the password is no data */}
+              {data && key !== "course" && key !== "studio" && key !== "privacy" && key !== "password" && (
                 <span className="ml-2 text-muted">{data[key].length}</span>
               )}
             </button>

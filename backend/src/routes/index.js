@@ -10,6 +10,7 @@ import * as piercings from "../controllers/piercings.js";
 import * as piercingZones from "../controllers/piercingZones.js";
 import * as privacy from "../controllers/privacy.js";
 import * as stats from "../controllers/stats.js";
+import * as studio from "../controllers/studio.js";
 import * as styles from "../controllers/styles.js";
 import * as tattoos from "../controllers/tattoos.js";
 import { limitLogins, requireAdmin } from "../middleware/auth.js";
@@ -111,5 +112,11 @@ api.delete("/about/sections/:id", requireAdmin, aboutSections.deleteSection);
 api.get("/privacy", privacy.getPrivacy);
 api.put("/privacy", requireAdmin, privacy.savePrivacy);
 api.delete("/privacy", requireAdmin, privacy.deletePrivacy);
+
+// the studio's phone number: the one the WhatsApp buttons and forms open, the
+// footer shows and search engines are told. While none is saved the site uses
+// the number it carries.
+api.get("/studio", studio.getStudio);
+api.put("/studio", requireAdmin, studio.saveStudio);
 
 export default api;

@@ -23,6 +23,8 @@ type Props = {
    * no artist, it is sent to the studio's number.
    */
   artistNumber?: string | null;
+  /** the studio's WhatsApp number: the one set in the admin panel, or the site's own */
+  studioNumber: string;
   /** the service the form opens on, one of `t.services`: set when it was opened for that service */
   service?: string;
 };
@@ -35,7 +37,7 @@ const MAX_DAYS = 3;
 const formShell =
   "flex min-w-0 flex-col gap-2 rounded-[18px] border border-cream/16 bg-surface px-5 pb-[30px] pt-[26px] sm:px-7";
 
-export function IdeaForm({ days, names, t, artist = null, artistNumber = null, service: asked }: Props) {
+export function IdeaForm({ days, names, t, artist = null, artistNumber = null, studioNumber, service: asked }: Props) {
   // unique per instance: a hidden copy of the page can share the document
   const id = useId();
   /** the visitor may drop the artist they came with, and book with whoever is free */
@@ -94,7 +96,8 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
     );
     // to the artist's own number while the booking is with them; a visitor who
     // dropped the artist books with the studio, on the studio's number
-    window.open(whatsappUrl(message, bookedArtist ? artistNumber : null), "_blank", "noopener,noreferrer");
+    const number = (bookedArtist && artistNumber) || studioNumber;
+    window.open(whatsappUrl(message, number), "_blank", "noopener,noreferrer");
   }
 
   return (

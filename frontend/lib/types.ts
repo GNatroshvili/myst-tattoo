@@ -150,6 +150,14 @@ export type PrivacyPolicy = {
   updatedAt: string;
 };
 
+/** The studio's phone number as the admin panel saved it. */
+export type Studio = {
+  /** digits only, with the country code; "" while none is saved and the site uses the number it carries */
+  phone: string;
+  /** when it was last saved; null if never */
+  updatedAt: string | null;
+};
+
 /** An artist. One record serves both sites: the nickname and the bio are in both languages. */
 export type Artist = ArtistBrief & {
   styles: Style[];

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { defaultLocale, localePath, localeTags, locales, type Locale } from "./i18n/config";
 import { site } from "./site";
 import { siteOrigin } from "./site-url";
+import type { StudioContact } from "./studio";
 import type { Photo } from "./types";
 
 /**
@@ -129,10 +130,11 @@ const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 /**
  * The studio itself: what it is, where, when it is open and how to reach it.
  * Everything comes from lib/site.ts, which mirrors the studio's Google
- * Business Profile. Its rating on Google is deliberately not repeated here:
+ * Business Profile, but the phone number (`contact`): that one the admin
+ * panel can change (lib/studio.ts). Its rating on Google is deliberately not repeated here:
  * search engines only accept ratings a site has collected itself.
  */
-export function studioData(lang: Locale, description: string): Thing {
+export function studioData(lang: Locale, description: string, contact: StudioContact): Thing {
   return {
     "@type": "TattooParlor",
     "@id": studioId(),
@@ -143,13 +145,13 @@ export function studioData(lang: Locale, description: string): Thing {
     url: pageUrl(defaultLocale),
     logo: absoluteUrl("/icon2.png"),
     image: absoluteUrl(shareImage.url),
-    telephone: site.phone,
+    telephone: contact.tel,
     // bookings are agreed in a chat: the same number, on WhatsApp
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "reservations",
-      telephone: site.phone,
-      url: `https://wa.me/${site.whatsappNumber}`,
+      telephone: contact.tel,
+      url: `https://wa.me/${contact.whatsapp}`,
       availableLanguage: ["en", "ka"],
     },
     address: {

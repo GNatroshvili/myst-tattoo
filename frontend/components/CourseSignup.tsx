@@ -12,6 +12,8 @@ type Props = {
   course: string;
   /** where "Instagram DM" leads */
   instagramUrl: string;
+  /** the studio's WhatsApp number, where the message goes: the one set in the admin panel, or the site's own */
+  number: string;
   t: Dictionary["course"]["signup"];
   className?: string;
 };
@@ -24,7 +26,7 @@ type Props = {
  * studio, which opens for them to send. Carries the `signup` anchor that the
  * button beside the text scrolls to.
  */
-export function CourseSignup({ lang, course, instagramUrl, t, className = "" }: Props) {
+export function CourseSignup({ lang, course, instagramUrl, number, t, className = "" }: Props) {
   // unique per instance: a hidden copy of the page can share the document
   const id = useId();
   const [name, setName] = useState("");
@@ -33,7 +35,7 @@ export function CourseSignup({ lang, course, instagramUrl, t, className = "" }: 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const message = buildCourseMessage({ course, name, note }, t.message);
-    window.open(whatsappUrl(message), "_blank", "noopener,noreferrer");
+    window.open(whatsappUrl(message, number), "_blank", "noopener,noreferrer");
   }
 
   return (
