@@ -419,9 +419,8 @@ export const en = {
       "Tattoo aftercare, piercing healing, style guides and studio news from Myst Tattoo Studio in Tbilisi — practical advice from the people who do the work.",
     eyebrow: "Myst / Blog",
     title: "Blog",
-    subtitle: "Stories & Care",
-    lead:
-      "Tattoo and piercing aftercare guides, notes on styles and news from the studio. Read them before your first session or while a new piece heals.",
+    subtitle: "Need to Know",
+    lead: "Essential information you should know about tattoos and piercings.",
     filterAria: "Filter by topic",
     all: "All",
     /** over the newest article, shown large above the rest */
