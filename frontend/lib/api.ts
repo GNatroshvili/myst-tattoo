@@ -10,6 +10,7 @@ import type {
   Piercing,
   PiercingZone,
   PrivacyPolicy,
+  SavedPainZone,
   Stat,
   Style,
   Tattoo,
@@ -141,6 +142,9 @@ export const getStyles = async () => (await get<Style[]>("/styles")) ?? [];
 
 /** The piercing zones, each with its places and prices, in the order they were added. */
 export const getPiercingZones = async () => (await get<PiercingZone[]>("/piercing/zones")) ?? [];
+
+/** The pain map's zones the admin panel changed; the rest are shown as the site carries them. */
+export const getPainZones = async () => (await get<SavedPainZone[]>("/pain-zones")) ?? [];
 
 /** Every blog article, newest first. */
 export const getBlogPosts = async () => (await get<BlogPost[]>("/blog/posts")) ?? [];

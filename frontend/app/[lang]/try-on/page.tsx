@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Backdrop } from "@/components/Backdrop";
 import { CtaPanel } from "@/components/CtaPanel";
 import { Footer } from "@/components/Footer";
@@ -8,9 +9,11 @@ import { JsonLd } from "@/components/JsonLd";
 import { PageIntro } from "@/components/PageIntro";
 import { TryOnLoader } from "@/components/TryOnLoader";
 import { ArrowUpRightIcon } from "@/components/ui/Icons";
+import { getPainZones } from "@/lib/api";
 import { dictionaryFor, getDictionary } from "@/lib/i18n";
-import { bookPath, hasLocale } from "@/lib/i18n/config";
-import { zoneNames } from "@/lib/pain-map";
+import { bookPath, hasLocale, type Locale } from "@/lib/i18n/config";
+import type { Dictionary } from "@/lib/i18n/dictionaries/en";
+import { painZoneWords, zoneNames } from "@/lib/pain-map";
 import { breadcrumbData, pageMetadata } from "@/lib/seo";
 
 /**
@@ -25,6 +28,12 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/try-on">):
   if (!hasLocale(lang)) return {};
   const t = dictionaryFor(lang).tryOn;
   return pageMetadata({ lang, path: "/try-on", title: t.metaTitle, description: t.metaDescription });
+}
+
+/** The try-on, with the names of the parts of the body as the admin panel has them. */
+async function TryOnWithZones({ lang, dict }: { lang: Locale; dict: Dictionary }) {
+  const zones = painZoneWords(await getPainZones(), dict.painMap.zones, lang);
+  return <TryOnLoader lang={lang} t={dict.tryOn} zoneNames={zoneNames(zones)} bookLabel={dict.common.bookAppointment} />;
 }
 
 export default async function TryOnPage() {
@@ -47,12 +56,11 @@ export default async function TryOnPage() {
         <main>
           <PageIntro lang={lang} eyebrow={t.eyebrow} title={t.title} subtitle={t.subtitle} lead={t.lead} />
 
-          <TryOnLoader
-            lang={lang}
-            t={t}
-            zoneNames={zoneNames(dict.painMap.zones)}
-            bookLabel={dict.common.bookAppointment}
-          />
+          <Suspense
+            fallback={<div aria-hidden className="mt-10 h-[520px] animate-pulse rounded-[18px] border border-cream/10 bg-surface lg:mt-14" />}
+          >
+            <TryOnWithZones lang={lang} dict={dict} />
+          </Suspense>
 
           <CtaPanel
             lang={lang}

@@ -44,6 +44,33 @@ export type Tattoo = {
 };
 
 /** One line of a piercing zone's price list: a place within the zone and its price. */
+/**
+ * A mark on the 3D figure: a point on its skin (metres; the figure is 1.8
+ * tall, stands on 0, faces +z, its left is +x) and the side it is seen from:
+ * where the camera stood when the admin panel put it there.
+ */
+export type PiercingMark = { x: number; y: number; z: number; nx: number; ny: number; nz: number };
+
+/** A place's part on the piercing map; with no marks, the place is not on the map. */
+export type PiercingPlaceMap = {
+  /** how long it takes to heal, as the visitor reads it: "6–12 months" */
+  healing: Localized;
+  /** a few words about the piercing */
+  text: Localized;
+  /** how much it tends to hurt, from 1 (mild) to 5 (intense) */
+  level: number;
+  /** one end or two */
+  marks: PiercingMark[];
+  /** the two marks are the ends of one piece of jewelry: a bar is drawn between them */
+  bar: boolean;
+};
+
+/**
+ * A zone of the tattoo pain map as the admin panel saved it; `key` is the
+ * zone's id in lib/pain-map.ts. Zones nothing was saved for are not sent.
+ */
+export type SavedPainZone = { key: string; level: number; name: Localized; text: Localized };
+
 export type PiercingPlace = {
   id: string;
   name: Localized;
@@ -51,6 +78,7 @@ export type PiercingPlace = {
   note: Localized;
   /** as the visitor reads it on both sites: "80 ₾" */
   price: string;
+  map: PiercingPlaceMap;
   /** how many piercing photos sit in this place (the admin panel uses it) */
   piercingCount?: number;
 };

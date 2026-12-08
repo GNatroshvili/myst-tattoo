@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Color, DoubleSide, MeshStandardMaterial } from "three";
-import { painColors, painZones } from "@/lib/pain-map";
+import { painColors, painZones, type PainLevel } from "@/lib/pain-map";
 import { BODY_EYE, BODY_YAW, buildBody, buildGlow, loadBody, type BodyModel, type BodyZone } from "./three/body";
 import { createStage } from "./three/stage";
 
@@ -19,6 +19,12 @@ type Props = {
    * "plain": a clay figure, the picked zone in gold (choosing a placement).
    */
   tint: "pain" | "plain";
+  /**
+   * With "pain": each zone's level, where it is not the one the site starts
+   * with (the admin panel changed it). The figure is coloured again when a
+   * level changes.
+   */
+  levels?: Partial<Record<BodyZone, PainLevel>>;
   /**
    * A picture only (the home page): the figure cannot be touched, and it
    * turns as the page is scrolled.
@@ -37,10 +43,14 @@ const GOLD = "#f7d54a";
  * It is drawn with three.js, which is loaded only with this component (the
  * components that show it ask for it in the browser, after the page).
  */
-export function BodyFigure({ selected = null, onSelect, onFail, label, tint, still = false }: Props) {
+export function BodyFigure({ selected = null, onSelect, onFail, label, tint, levels, still = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onSelect, onFail });
   const show = useRef<((zone: BodyZone | null) => void) | null>(null);
+  /** the levels as text: the same levels in a new object are no change */
+  const levelsKey = JSON.stringify(levels ?? {});
+  const tints = useRef(levelsKey);
+  const colour = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     handlers.current = { onSelect, onFail };
@@ -56,9 +66,11 @@ export function BodyFigure({ selected = null, onSelect, onFail, label, tint, sti
     }
 
     // one material per zone, so a zone is lit by changing one material
+    const levelOf = (zone: (typeof painZones)[number]) =>
+      (JSON.parse(tints.current) as Partial<Record<BodyZone, PainLevel>>)[zone.id] ?? zone.level;
     const zones = new Map(
       painZones.map((zone) => {
-        const base = new Color(tint === "pain" ? painColors[zone.level] : CLAY);
+        const base = new Color(tint === "pain" ? painColors[levelOf(zone)] : CLAY);
         const material = new MeshStandardMaterial({ color: base.clone(), roughness: 0.62, side: DoubleSide });
         return [zone.id as BodyZone, { base, material, faces: zone.faces }];
       }),
@@ -90,6 +102,12 @@ export function BodyFigure({ selected = null, onSelect, onFail, label, tint, sti
         }
       }
       stage.draw();
+    };
+
+    colour.current = () => {
+      if (tint !== "pain") return;
+      for (const zone of painZones) zones.get(zone.id)!.base.set(painColors[levelOf(zone)]);
+      paint();
     };
 
     /** the zone a tap on the figure has just picked: it is in view already, so the figure does not turn to it */
@@ -127,6 +145,7 @@ export function BodyFigure({ selected = null, onSelect, onFail, label, tint, sti
     return () => {
       gone = true;
       show.current = null;
+      colour.current = null;
       window.removeEventListener("scroll", onScroll);
       stage.dispose();
     };
@@ -135,6 +154,11 @@ export function BodyFigure({ selected = null, onSelect, onFail, label, tint, sti
   useEffect(() => {
     show.current?.(selected);
   }, [selected]);
+
+  useEffect(() => {
+    tints.current = levelsKey;
+    colour.current?.();
+  }, [levelsKey]);
 
   return <div ref={host} role="img" aria-label={label} className="h-full w-full" />;
 }

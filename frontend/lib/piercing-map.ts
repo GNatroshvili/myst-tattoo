@@ -1,84 +1,122 @@
-import type { PainLevel } from "./pain-map";
+import type { Locale } from "./i18n/config";
+import { asPainLevel, type PainLevel } from "./pain-map";
+import { localized, type PiercingMark, type PiercingZone } from "./types";
 
 /**
  * The piercing map (app/[lang]/piercing-map): the placements marked on the 3D
- * figure, zone by zone. The zones are the piercing page's own (the ear, the
- * face, the body, dermal and surface piercings), all but the intimate ones,
- * which the map leaves out. The names, the notes and the healing times are in
- * the dictionaries (`piercingMap.zones`, `piercingMap.points`), under the
- * same ids.
+ * figure, zone by zone.
  *
- * The zones and the places of the piercing page come from the admin panel;
- * these are written here, because each needs a spot on the figure. A place
- * added in the admin panel shows on the map once it is given one here.
+ * Everything on it comes from the admin panel. The zones and the places are
+ * the piercing price list's own; a place is on the map once it has been given
+ * a mark on the figure there (with its healing time, pain level and text), and
+ * a zone is on the map once one of its places is. A zone that is to stay off
+ * the map is simply given no marks.
  *
- * A mark is put on the skin where a line meets it
- * (components/PiercingFigure.tsx):
- * - "front": a line into the front of the figure at [x, y];
- * - "back": a line into its back at [x, y];
- * - "side": a line into its left side at [y, z].
- * So a mark stays on the skin however the figure's shape is adjusted.
- *
- * In the ear and the face the numbers are the head's own measure
- * (components/three/face.ts: 0 in the middle of the head, 1 at its crown, -1
- * at the chin, about 0.75 at an ear, 0.9 at the tip of the nose), the same the
- * nose, the lips and the ears are built in. Elsewhere they are metres on the
- * figure, which is 1.8 tall and stands on 0. Its left is +x and it faces +z.
- *
- * A piercing with two ends has two marks, and `bar` draws the jewelry between
- * them. `yaw` is how far the figure is turned to show the piercing when it is
- * picked from the list. `level` is how much it tends to hurt, on the pain
- * map's scale of 1 to 5.
- *
- * Prices are not here: they are set in the admin panel and listed on the
- * piercing page, which the map links to.
+ * A mark is a point on the figure's skin and the side it is seen from
+ * (lib/types.ts, `PiercingMark`). A piercing with two ends has two marks, and
+ * `bar` draws the jewelry between them. The camera's place for a zone is
+ * worked out here from the zone's marks, so it needs no setting of its own.
  */
-export const piercingZones = ["ear", "face", "body", "dermal"] as const;
-export type PiercingZoneId = (typeof piercingZones)[number];
-
-type Spot = readonly [number, number];
-
-const EAR = -1.45;
-
-export const piercingPoints = [
-  { id: "lobe", zone: "ear", level: 1, from: "side", at: [[-0.37, 0]], yaw: EAR },
-  { id: "transverseLobe", zone: "ear", level: 2, from: "side", at: [[-0.43, -0.05]], yaw: EAR },
-  { id: "helix", zone: "ear", level: 3, from: "side", at: [[0.045, -0.16]], yaw: EAR },
-  { id: "forwardHelix", zone: "ear", level: 3, from: "side", at: [[-0.01, 0.095]], yaw: EAR },
-  { id: "hiddenHelix", zone: "ear", level: 3, from: "side", at: [[0.035, -0.05]], yaw: EAR },
-  { id: "flat", zone: "ear", level: 3, from: "side", at: [[-0.03, -0.125]], yaw: EAR },
-  { id: "rook", zone: "ear", level: 4, from: "side", at: [[-0.07, 0]], yaw: EAR },
-  { id: "snug", zone: "ear", level: 4, from: "side", at: [[-0.16, -0.165]], yaw: EAR },
-  { id: "conch", zone: "ear", level: 4, from: "side", at: [[-0.17, -0.06]], yaw: EAR },
-  { id: "tragus", zone: "ear", level: 3, from: "side", at: [[-0.17, 0.125]], yaw: EAR },
-  { id: "antitragus", zone: "ear", level: 4, from: "side", at: [[-0.3, -0.085]], yaw: EAR },
-  { id: "industrial", zone: "ear", level: 4, from: "side", at: [[0.07, 0.035], [-0.06, -0.21]], bar: true, yaw: EAR }, // prettier-ignore
-  { id: "orbital", zone: "ear", level: 3, from: "side", at: [[-0.25, -0.2]], yaw: EAR },
-
-  { id: "eyebrow", zone: "face", level: 2, from: "front", at: [[0.42, 0.1]], yaw: -0.35 },
-  { id: "bridge", zone: "face", level: 3, from: "front", at: [[0, -0.08]], yaw: 0 },
-  { id: "nostril", zone: "face", level: 3, from: "front", at: [[0.1, -0.42]], yaw: -0.45 },
-  { id: "septum", zone: "face", level: 3, from: "front", at: [[0, -0.465]], yaw: 0 },
-  { id: "medusa", zone: "face", level: 3, from: "front", at: [[0, -0.545]], yaw: 0 },
-  { id: "monroe", zone: "face", level: 3, from: "front", at: [[0.17, -0.55]], yaw: -0.3 },
-  { id: "lip", zone: "face", level: 2, from: "front", at: [[0.115, -0.66]], yaw: -0.25 },
-  { id: "verticalLabret", zone: "face", level: 3, from: "front", at: [[0, -0.71]], yaw: 0 },
-  { id: "tongue", zone: "face", level: 3, from: "front", at: [[0, -0.63]], yaw: 0 },
-
-  { id: "navel", zone: "body", level: 3, from: "front", at: [[0, 1.085]], yaw: 0 },
-  { id: "nipple", zone: "body", level: 4, from: "front", at: [[0.09, 1.315], [-0.09, 1.315]], yaw: 0 }, // prettier-ignore
-
-  { id: "dermal", zone: "dermal", level: 3, from: "front", at: [[0.075, 1.425]], yaw: 0 },
-  { id: "surface", zone: "dermal", level: 3, from: "front", at: [[-0.06, 1.44], [-0.092, 1.446]], bar: true, yaw: 0 }, // prettier-ignore
-] as const satisfies readonly {
+export type MapPlace = {
   id: string;
-  zone: PiercingZoneId;
+  name: string;
+  /** as the visitor reads it: "80 ₾" */
+  price: string;
+  healing: string;
+  text: string;
   level: PainLevel;
-  from: "front" | "back" | "side";
-  at: readonly Spot[];
-  bar?: boolean;
-  yaw: number;
-}[];
+  marks: PiercingMark[];
+  bar: boolean;
+};
+export type MapZone = { id: string; name: string; places: MapPlace[] };
 
-export type PiercingPoint = (typeof piercingPoints)[number];
-export type PiercingPointId = PiercingPoint["id"];
+/** The zones and places that are on the map, in `lang`, out of the price list's. */
+export function mapZones(zones: PiercingZone[], lang: Locale): MapZone[] {
+  return zones
+    .map((zone) => ({
+      id: zone.id,
+      name: localized(zone.name, lang),
+      places: zone.places
+        .filter((place) => place.map.marks.length > 0)
+        .map((place) => ({
+          id: place.id,
+          name: localized(place.name, lang),
+          price: place.price,
+          healing: localized(place.map.healing, lang),
+          text: localized(place.map.text, lang),
+          level: asPainLevel(place.map.level),
+          marks: place.map.marks,
+          bar: place.map.bar && place.map.marks.length === 2,
+        })),
+    }))
+    .filter((zone) => zone.places.length > 0);
+}
+
+// ----- where the camera stands -----
+
+/** The camera's angle of view, top to bottom, in degrees. */
+export const PIERCING_FOV = 28;
+/** In a box narrower than this (width to height) the camera steps back, so nothing is cut off at the sides. */
+export const PIERCING_ASPECT = 0.75;
+/** How much is seen, top to bottom, with the whole figure in the picture (metres). */
+export const WHOLE_BODY = 2.1;
+
+/**
+ * A way of looking at the figure: it is turned by `yaw`, and the camera looks
+ * at `height`, `aside` to the right of the figure's axis, at a part `span`
+ * tall that stands `depth` in front of the axis.
+ */
+export type Frame = { yaw: number; height: number; aside: number; span: number; depth: number };
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** How far the figure is turned to show these marks: the middle of the sides they are seen from. */
+export function yawOf(marks: PiercingMark[]) {
+  let x = 0;
+  let z = 0;
+  for (const mark of marks) {
+    x += mark.nx;
+    z += mark.nz;
+  }
+  // nothing to go by, or marks seen from opposite sides: the front
+  return Math.hypot(x, z) < 0.05 ? 0 : -Math.atan2(x, z);
+}
+
+/**
+ * The frame that shows these marks, the figure turned by `yaw`: close in on
+ * marks that are close together (an ear), further back for marks far apart.
+ */
+export function frameOf(marks: PiercingMark[], yaw = yawOf(marks)): Frame {
+  if (marks.length === 0) return { yaw: 0, height: 0.92, aside: 0, span: WHOLE_BODY, depth: 0 };
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  let [left, right, low, high, depth] = [Infinity, -Infinity, Infinity, -Infinity, 0];
+  for (const { x, y, z } of marks) {
+    const across = x * cos + z * sin;
+    left = Math.min(left, across);
+    right = Math.max(right, across);
+    low = Math.min(low, y);
+    high = Math.max(high, y);
+    depth += (z * cos - x * sin) / marks.length;
+  }
+  // a mark alone, or marks close together, are shown with what is around them:
+  // a little of it on the head, where the features are small; more on the body
+  const least = low > 1.58 ? 0.12 : 0.7;
+  return {
+    yaw,
+    height: (low + high) / 2,
+    aside: (left + right) / 2,
+    span: clamp(Math.max(high - low, (right - left) / PIERCING_ASPECT) * 2.5, least, WHOLE_BODY),
+    depth,
+  };
+}
+
+/** Where the camera stands for a frame (components/three/stage.ts). */
+export const eyeOf = (frame: Frame) => ({
+  height: frame.height,
+  aside: frame.aside,
+  distance: frame.span / (2 * Math.tan((PIERCING_FOV * Math.PI) / 360)) + frame.depth,
+});
+
+/** How large a mark is drawn (its radius, in metres) where `span` is seen top to bottom. */
+export const markSize = (span: number) => clamp(span * 0.0115, 0.0017, 0.008);

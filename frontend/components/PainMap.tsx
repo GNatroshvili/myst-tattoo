@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { bookPath, displayCase, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
-import { painColors, painLevels, painZones, type PainZoneId } from "@/lib/pain-map";
+import { painColors, painLevels, painZones, type PainZoneId, type PainZoneWords } from "@/lib/pain-map";
 import { ArrowUpRightIcon } from "./ui/Icons";
 
 /**
@@ -23,6 +23,8 @@ type Props = {
   t: Dictionary["painMap"];
   /** the booking button's words */
   bookLabel: string;
+  /** every zone's level, name and text: the site's own, with what the admin panel changed */
+  zones: PainZoneWords;
 };
 
 /**
@@ -31,10 +33,11 @@ type Props = {
  * buttons pick the same zones as a tap on the figure, so the map works from
  * the keyboard, with a screen reader, and where the browser cannot draw in 3D.
  */
-export function PainMap({ lang, t, bookLabel }: Props) {
+export function PainMap({ lang, t, bookLabel, zones }: Props) {
   const [selected, setSelected] = useState<PainZoneId | null>(null);
   const [failed, setFailed] = useState(false);
-  const zone = painZones.find((known) => known.id === selected);
+  const zone = selected ? { id: selected, ...zones[selected] } : null;
+  const levels = Object.fromEntries(painZones.map((known) => [known.id, zones[known.id].level]));
 
   return (
     <section
@@ -50,6 +53,7 @@ export function PainMap({ lang, t, bookLabel }: Props) {
           ) : (
             <BodyFigure
               tint="pain"
+              levels={levels}
               selected={selected}
               onSelect={setSelected}
               onFail={() => setFailed(true)}
@@ -79,7 +83,7 @@ export function PainMap({ lang, t, bookLabel }: Props) {
             <>
               <p className="caps label-caps">{displayCase(t.levelLabel, lang)}</p>
               <h2 className="display mt-3 text-[length:calc(clamp(34px,4vw,46px)*var(--display-scale))] leading-[1.05] tracking-[0.5px] text-cream">
-                {displayCase(t.zones[zone.id].name, lang)}
+                {displayCase(zone.name, lang)}
               </h2>
               <div className="mt-5 flex items-center gap-4">
                 <span aria-hidden className="flex gap-1.5">
@@ -98,7 +102,7 @@ export function PainMap({ lang, t, bookLabel }: Props) {
                   </span>
                 </p>
               </div>
-              <p className="mt-5 text-[18px] font-light leading-[27px] text-body">{t.zones[zone.id].text}</p>
+              {zone.text && <p className="mt-5 text-[18px] font-light leading-[27px] text-body">{zone.text}</p>}
               <Link href={bookPath(lang, { placement: zone.id })} className="btn btn-gold mt-7">
                 {bookLabel} <ArrowUpRightIcon className="h-[13px] w-[13px]" />
               </Link>
@@ -130,9 +134,9 @@ export function PainMap({ lang, t, bookLabel }: Props) {
                   <span
                     aria-hidden
                     className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: painColors[known.level] }}
+                    style={{ backgroundColor: painColors[zones[known.id].level] }}
                   />
-                  {t.zones[known.id].name}
+                  {zones[known.id].name}
                 </button>
               </li>
             );

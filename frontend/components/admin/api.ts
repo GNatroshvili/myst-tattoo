@@ -86,6 +86,10 @@ export function errorText(err: unknown): string {
       return `${err.details?.piercings ?? "რამდენიმე"} პირსინგის ფოტოს მხოლოდ ამ ზონის ადგილები აქვს. ჯერ მათ სხვა ზონის ადგილიც მიანიჭე ან წაშალე.`;
     case "place_in_use":
       return `ეს ადგილი ${err.details?.piercings ?? "რამდენიმე"} პირსინგის ფოტოს ერთადერთი ადგილია. ჯერ მათ სხვა ადგილიც მიანიჭე ან წაშალე.`;
+    case "bad_mark":
+      return "წერტილი ფიგურაზე უნდა იდოს და ერთ პირსინგს მაქსიმუმ ორი ჰქონდეს. დასვი წერტილი თავიდან.";
+    case "bad_level":
+      return "ტკივილის დონე 1-დან 5-მდე უნდა იყოს.";
     case "topic_in_use":
       return `ამ თემას ${err.details?.posts ?? "რამდენიმე"} სტატია იყენებს. ჯერ მათ შეუცვალე თემა.`;
     case "title_both_languages":

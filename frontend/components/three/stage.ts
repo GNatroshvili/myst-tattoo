@@ -19,9 +19,10 @@ export type StageOptions = {
   /**
    * Where the camera stands: it looks at `height` from `distance` away. In a
    * box narrower than `aspect` (width to height; 0.5 unless given) it steps
-   * back, so the sides of the model stay in the picture.
+   * back, so the sides of the model stay in the picture. `aside` is how far to
+   * the right of the model's axis it looks (0 unless given).
    */
-  eye: { height: number; distance: number; fov: number; aspect?: number };
+  eye: { height: number; distance: number; fov: number; aspect?: number; aside?: number };
   /** the model turns slowly until it is touched (not for visitors who ask for less motion) */
   spin?: boolean;
   /** how far a drag up or down may tilt the model, in radians; 0 turns it sideways only */
@@ -45,9 +46,10 @@ export type Stage = {
   /**
    * Moves the camera to look at another height from another distance: closer
    * in on a part of the model, or back out. `aside` is how far to the right
-   * of the model's axis it looks (0 unless given).
+   * of the model's axis it looks (0 unless given). It glides there, or with
+   * `atOnce` is there at the next picture (a slider is being dragged).
    */
-  lookFrom: (eye: { height: number; distance: number; aside?: number }) => void;
+  lookFrom: (eye: { height: number; distance: number; aside?: number }, atOnce?: boolean) => void;
   /** Called with what a tap landed on (the nearest of `targets`), or null. */
   onTap: ((hit: Intersection | null) => void) | null;
   /** Called as the mouse moves; answers whether what is under it can be picked. */
@@ -105,7 +107,7 @@ export function createStage(box: HTMLElement, { eye, spin = true, tilt = 0, stil
   let spinning = spin && !calm;
   let turn: { from: number; to: number; start: number } | null = null;
   /** where the camera stands now, and where it is on its way to */
-  let view = { height: eye.height, distance: eye.distance, aside: 0 };
+  let view = { height: eye.height, distance: eye.distance, aside: eye.aside ?? 0 };
   let glide: { from: typeof view; to: typeof view; start: number } | null = null;
   const aim = () => {
     // in a narrow box the camera steps back, so the sides of the model stay in the picture
@@ -168,9 +170,10 @@ export function createStage(box: HTMLElement, { eye, spin = true, tilt = 0, stil
       turn = { from, to, start: performance.now() };
       run();
     },
-    lookFrom(to) {
+    lookFrom(to, atOnce = false) {
       const next = { height: to.height, distance: to.distance, aside: to.aside ?? 0 };
-      if (calm) {
+      if (calm || atOnce) {
+        glide = null;
         view = next;
         aim();
         draw();

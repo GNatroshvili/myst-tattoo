@@ -1,28 +1,21 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  CylinderGeometry,
-  DoubleSide,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  Raycaster,
-  SphereGeometry,
-  Vector3,
-  type Object3D,
-} from "three";
-import { piercingPoints, type PiercingPointId, type PiercingZoneId } from "@/lib/piercing-map";
-import { buildBody, buildGlow, loadBody, type BodyModel } from "./three/body";
-import { buildFace, onHead } from "./three/face";
+import { DoubleSide, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, type Object3D } from "three";
+import { PIERCING_ASPECT, PIERCING_FOV, eyeOf, frameOf, markSize, yawOf, type MapZone } from "@/lib/piercing-map";
+import type { PiercingMark } from "@/lib/types";
+import { buildGlow, loadBody, type BodyModel } from "./three/body";
+import { GOLD, buildBar, markPoint, standFigure } from "./three/figure";
 import { createStage } from "./three/stage";
 
 type Props = {
-  /** the part of the body shown: the camera goes in on it, and its piercings are marked */
-  zone: PiercingZoneId;
+  /** the zones on the map, each with its places and their marks */
+  zones: MapZone[];
+  /** the zone shown: the camera goes in on its marks */
+  zone: string;
   /** the piercing picked, on the figure or in the list beside it */
-  selected: PiercingPointId | null;
-  onSelect: (point: PiercingPointId) => void;
+  selected: string | null;
+  onSelect: (place: string) => void;
   /** the browser could not draw in 3D: the page then offers its list alone */
   onFail: () => void;
   /** what the model is, for a visitor who cannot see it */
@@ -30,31 +23,19 @@ type Props = {
 };
 
 /**
- * How each zone is shown: where the camera looks from, how far the figure is
- * turned, and how large a mark and the unseen ball that is tapped around it
- * are (metres, on a figure 1.8 tall).
- */
-const VIEWS: Record<
-  PiercingZoneId,
-  { height: number; distance: number; aside?: number; yaw: number; mark: number; touch: number }
-> = {
-  ear: { height: 1.673, distance: 0.3, aside: 0.032, yaw: -1.45, mark: 0.0019, touch: 0.0042 },
-  face: { height: 1.662, distance: 0.52, yaw: 0, mark: 0.0026, touch: 0.006 },
-  body: { height: 1.2, distance: 2.1, yaw: 0, mark: 0.0075, touch: 0.022 },
-  dermal: { height: 1.42, distance: 1.05, yaw: 0, mark: 0.0042, touch: 0.012 },
-};
-
-const GOLD = "#f7d54a";
-
-/**
  * The 3D figure of the piercing map: the body of the other figures, with a
  * face and ears, and a gold mark at every placement of the zone shown. The
- * camera goes in on the zone; a drag sideways turns the figure and a tap on a
- * mark picks that piercing. Marks behind the body cannot be picked through it.
+ * camera goes in on the zone's marks; a drag sideways turns the figure and a
+ * tap on a mark picks that piercing. Marks behind the body cannot be picked
+ * through it.
+ *
+ * The marks are where the admin panel put them (lib/piercing-map.ts).
  */
-export function PiercingFigure({ zone, selected, onSelect, onFail, label }: Props) {
+export function PiercingFigure({ zones, zone, selected, onSelect, onFail, label }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onSelect, onFail });
+  /** the map as it was when the figure was made: a page shows one map */
+  const map = useRef(zones);
   const now = useRef({ zone, selected });
   const show = useRef<((changed: "zone" | "point") => void) | null>(null);
 
@@ -65,22 +46,25 @@ export function PiercingFigure({ zone, selected, onSelect, onFail, label }: Prop
   useEffect(() => {
     const box = host.current;
     if (!box) return;
-    const stage = createStage(box, { eye: { ...VIEWS[now.current.zone], fov: 28, aspect: 0.5 }, spin: false });
+    // how each zone is looked at, and how large its marks are
+    const frames = new Map(map.current.map((known) => [known.id, frameOf(known.places.flatMap((place) => place.marks))]));
+    const first = frames.get(now.current.zone) ?? frameOf([]);
+    const stage = createStage(box, { eye: { ...eyeOf(first), fov: PIERCING_FOV, aspect: PIERCING_ASPECT }, spin: false });
     if (!stage) {
       handlers.current.onFail();
       return;
     }
-    stage.pivot.rotation.y = VIEWS[now.current.zone].yaw;
+    stage.pivot.rotation.y = first.yaw;
     stage.scene.add(buildGlow());
 
     const skin = new MeshStandardMaterial({ color: "#d3bcb0", roughness: 0.62, side: DoubleSide });
     const touch = new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-    type Mark = { zone: PiercingZoneId; shown: Object3D[]; areas: Mesh[]; balls: Mesh[]; material: MeshStandardMaterial; yaw: number };
-    const marks = new Map<PiercingPointId, Mark>();
+    type Mark = { zone: string; at: PiercingMark[]; shown: Object3D[]; areas: Mesh[]; balls: Mesh[]; material: MeshStandardMaterial };
+    const marks = new Map<string, Mark>();
     /** the body and its face: they stop a tap, so a mark on the far side is not picked */
     let solid: Mesh[] = [];
 
-    let hovered: PiercingPointId | null = null;
+    let hovered: string | null = null;
     const paint = () => {
       const { zone: open, selected: picked } = now.current;
       for (const [id, mark] of marks) {
@@ -93,33 +77,38 @@ export function PiercingFigure({ zone, selected, onSelect, onFail, label }: Prop
     };
 
     /** the mark a tap has just picked: it is in view already, so the figure does not turn to it */
-    let tapped: PiercingPointId | null = null;
+    let tapped: string | null = null;
     stage.onTap = (hit) => {
-      const point = hit?.object.userData.point as PiercingPointId | undefined;
-      if (!point) return;
-      tapped = point;
-      handlers.current.onSelect(point);
+      const place = hit?.object.userData.place as string | undefined;
+      if (!place) return;
+      tapped = place;
+      handlers.current.onSelect(place);
     };
     stage.onHover = (hit) => {
-      const point = (hit?.object.userData.point as PiercingPointId | undefined) ?? null;
-      if (point !== hovered) {
-        hovered = point;
+      const place = (hit?.object.userData.place as string | undefined) ?? null;
+      if (place !== hovered) {
+        hovered = place;
         paint();
       }
-      return point !== null;
+      return place !== null;
     };
     show.current = (changed) => {
       const { zone: open, selected: picked } = now.current;
-      if (changed === "zone") {
+      const frame = frames.get(open);
+      if (changed === "zone" && frame) {
         hovered = null;
         // only the marks of the zone shown can be tapped
         stage.targets.length = 0;
         stage.targets.push(...solid);
         for (const mark of marks.values()) if (mark.zone === open) stage.targets.push(...mark.areas);
-        stage.lookFrom(VIEWS[open]);
-        stage.turnTo(VIEWS[open].yaw);
-      } else if (picked && picked !== tapped && marks.has(picked)) {
-        stage.turnTo(marks.get(picked)!.yaw);
+        stage.lookFrom(eyeOf(frame));
+        stage.turnTo(frame.yaw);
+      } else if (frame && picked && picked !== tapped && marks.has(picked)) {
+        // the figure turns the piercing's own side to the visitor, the zone's marks kept in the picture
+        const yaw = yawOf(marks.get(picked)!.at);
+        const all = map.current.find((known) => known.id === open)?.places.flatMap((place) => place.marks) ?? [];
+        stage.lookFrom(eyeOf({ ...frameOf(all, yaw), span: frame.span }));
+        stage.turnTo(yaw);
       }
       tapped = null;
       paint();
@@ -129,62 +118,33 @@ export function PiercingFigure({ zone, selected, onSelect, onFail, label }: Prop
     let gone = false;
     const stand = (model?: BodyModel) => {
       if (gone) return;
-      // everything is set on the figure while it stands unturned
-      const yaw = stage.pivot.rotation.y;
-      stage.pivot.rotation.y = 0;
-      const { body, parts } = buildBody(() => skin, model);
-      stage.pivot.add(body);
-      stage.scene.updateMatrixWorld(true);
-      const features = buildFace(parts, skin);
-      stage.pivot.add(features);
-      stage.scene.updateMatrixWorld(true);
-      solid = [...parts];
-      features.traverse((part) => {
-        if (part instanceof Mesh) solid.push(part);
-      });
-
-      const ray = new Raycaster();
-      const lines = {
-        front: { away: new Vector3(0, 0, 1), start: (a: number, b: number, head: boolean) => (head ? onHead(a, b, 0) : new Vector3(a, b, 0)).setZ(2) },
-        back: { away: new Vector3(0, 0, -1), start: (a: number, b: number, head: boolean) => (head ? onHead(a, b, 0) : new Vector3(a, b, 0)).setZ(-2) },
-        side: { away: new Vector3(1, 0, 0), start: (a: number, b: number, head: boolean) => (head ? onHead(0, a, b) : new Vector3(0, a, b)).setX(2) },
-      }; // prettier-ignore
-      for (const point of piercingPoints) {
-        const size = VIEWS[point.zone];
-        const head = point.zone === "ear" || point.zone === "face";
-        const line = lines[point.from];
-        const material = new MeshStandardMaterial({ color: GOLD, roughness: 0.3, metalness: 0.6, emissive: GOLD });
-        const mark: Mark = { zone: point.zone, shown: [], areas: [], balls: [], material, yaw: point.yaw };
-        const places = point.at.map(([a, b]) => {
-          const from = line.start(a, b, head);
-          ray.set(from, line.away.clone().negate());
-          // just off the skin, where the line meets the figure
-          const hit = ray.intersectObjects(solid, false)[0];
-          return (hit ? hit.point : from.addScaledVector(line.away, -1.9)).addScaledVector(line.away, size.mark * 0.5);
-        });
-        for (const place of places) {
-          const ball = new Mesh(new SphereGeometry(size.mark, 20, 14), material);
-          ball.position.copy(place);
-          const area = new Mesh(new SphereGeometry(size.touch, 12, 8), touch);
-          area.position.copy(place);
-          area.userData.point = point.id;
-          stage.pivot.add(ball, area);
-          mark.balls.push(ball);
-          mark.shown.push(ball);
-          mark.areas.push(area);
+      solid = standFigure(stage, skin, model);
+      for (const known of map.current) {
+        const size = markSize(frames.get(known.id)!.span);
+        for (const place of known.places) {
+          const material = new MeshStandardMaterial({ color: GOLD, roughness: 0.3, metalness: 0.6, emissive: GOLD });
+          const mark: Mark = { zone: known.id, at: place.marks, shown: [], areas: [], balls: [], material };
+          const points = place.marks.map((at) => markPoint(at, size));
+          for (const point of points) {
+            const ball = new Mesh(new SphereGeometry(size, 20, 14), material);
+            ball.position.copy(point);
+            // the unseen ball that is tapped around the mark
+            const area = new Mesh(new SphereGeometry(size * 2.4, 12, 8), touch);
+            area.position.copy(point);
+            area.userData.place = place.id;
+            stage.pivot.add(ball, area);
+            mark.balls.push(ball);
+            mark.shown.push(ball);
+            mark.areas.push(area);
+          }
+          if (place.bar && points.length === 2) {
+            const bar = buildBar(points[0], points[1], size * 0.42, material);
+            stage.pivot.add(bar);
+            mark.shown.push(bar);
+          }
+          marks.set(place.id, mark);
         }
-        if ("bar" in point && places.length === 2) {
-          // the jewelry between the piercing's two ends
-          const [from, to] = places;
-          const bar = new Mesh(new CylinderGeometry(size.mark * 0.42, size.mark * 0.42, from.distanceTo(to), 10), material);
-          bar.position.copy(from).add(to).multiplyScalar(0.5);
-          bar.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), to.clone().sub(from).normalize());
-          stage.pivot.add(bar);
-          mark.shown.push(bar);
-        }
-        marks.set(point.id, mark);
       }
-      stage.pivot.rotation.y = yaw;
       show.current?.("zone");
     };
     loadBody().then(stand, () => stand());

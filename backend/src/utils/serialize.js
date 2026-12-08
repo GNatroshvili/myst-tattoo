@@ -44,12 +44,19 @@ export const artistBrief = (doc) =>
     ? { id: String(doc._id), slug: doc.slug, nickname: both(doc.nickname), photo: image(doc.photo) }
     : null;
 
-/** One line of a zone's price list. */
+/** One line of a zone's price list, with its part on the piercing map (no marks: it is not on the map). */
 export const piercingPlace = (doc, extra = {}) => ({
   id: String(doc._id),
   name: both(doc.name),
   note: both(doc.note),
   price: doc.price,
+  map: {
+    healing: both(doc.map?.healing),
+    text: both(doc.map?.text),
+    level: doc.map?.level ?? 3,
+    marks: (doc.map?.marks ?? []).map(({ x, y, z, nx, ny, nz }) => ({ x, y, z, nx, ny, nz })),
+    bar: Boolean(doc.map?.bar),
+  },
   ...extra,
 });
 
@@ -135,6 +142,14 @@ export const aboutSection = (doc) => ({
   title: both(doc.title),
   body: both(doc.body),
   image: image(doc.image),
+});
+
+/** A zone of the tattoo pain map as the admin panel saved it. */
+export const painZone = (doc) => ({
+  key: doc.key,
+  level: doc.level,
+  name: both(doc.name),
+  text: both(doc.text),
 });
 
 /** The privacy policy's text as the admin panel saved it. */

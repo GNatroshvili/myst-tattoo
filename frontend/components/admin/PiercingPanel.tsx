@@ -1,10 +1,11 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
-import type { Piercing, PiercingPlace, PiercingZone } from "@/lib/types";
+import type { Piercing, PiercingMark, PiercingPlace, PiercingZone } from "@/lib/types";
 import type { PanelProps } from "./AdminApp";
 import { api, form, json } from "./api";
 import { CheckPicker, type CheckOption } from "./CheckPicker";
+import { PlaceMap, draftOf, mapOf, sameMap } from "./PlaceMap";
 import { shrinkPhoto } from "./shrink";
 import { Card, CardTitle, ConfirmDelete, Hint, Notice, PHOTO_TYPES, Select, Thumb } from "./ui";
 import { sendPicked } from "./upload";
@@ -45,15 +46,36 @@ const row = "flex flex-wrap items-end gap-2.5";
 const nameCell = "min-w-0 flex-[1_1_150px]";
 const priceCell = "min-w-0 flex-[0_1_120px]";
 
-/** One line of a zone's price list: a place's names, price and notes, editable in place. */
-function PlaceRow({ place, ...actions }: { place: PiercingPlace } & Actions) {
+/** What a zone's card and its places need to open one place's part on the piercing map at a time. */
+type MapShown = {
+  /** the id of the place whose map is open, in any zone; null when none is */
+  mapShown: string | null;
+  onMapShown: (place: string | null) => void;
+};
+
+/**
+ * One line of a zone's price list: a place's names, price and notes, editable
+ * in place, and under them its part on the piercing map, opened by a button.
+ */
+function PlaceRow({
+  place,
+  others,
+  mapShown,
+  onMapShown,
+  reload,
+  explain,
+}: { place: PiercingPlace; /** the marks of the zone's other places */ others: PiercingMark[] } & MapShown & Actions) {
   const [nameKa, setNameKa] = useState(place.name.ka);
   const [nameEn, setNameEn] = useState(place.name.en);
   const [price, setPrice] = useState(place.price);
   const [noteKa, setNoteKa] = useState(place.note.ka);
   const [noteEn, setNoteEn] = useState(place.note.en);
-  const { busy, error, run } = useAction(actions);
+  const [map, setMap] = useState(() => draftOf(place.map));
+  const { busy, error, run } = useAction({ reload, explain });
+  const open = mapShown === place.id;
+  const onMap = place.map.marks.length;
   const changed =
+    !sameMap(map, place.map) ||
     nameKa.trim() !== place.name.ka ||
     nameEn.trim() !== place.name.en ||
     price.trim() !== place.price ||
@@ -68,7 +90,12 @@ function PlaceRow({ place, ...actions }: { place: PiercingPlace } & Actions) {
           void run(() =>
             api(
               `/piercing/places/${place.id}`,
-              json("PATCH", { name: { ka: nameKa, en: nameEn }, note: { ka: noteKa, en: noteEn }, price })
+              json("PATCH", {
+                name: { ka: nameKa, en: nameEn },
+                note: { ka: noteKa, en: noteEn },
+                price,
+                map: mapOf(map),
+              })
             )
           );
         }}
@@ -125,6 +152,34 @@ function PlaceRow({ place, ...actions }: { place: PiercingPlace } & Actions) {
             className={`${input} ${nameCell} h-[40px] text-[14px]`}
           />
         </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => onMapShown(open ? null : place.id)}
+            className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13.5px] transition-colors ${
+              open ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
+            }`}
+          >
+            <span aria-hidden className={`h-2 w-2 rounded-full ${onMap ? "bg-gold" : "border border-cream/40"}`} />
+            {open ? "რუკის დახურვა" : onMap ? "რუკაზე ჩასწორება" : "რუკაზე დამატება"}
+          </button>
+          <span className="text-[13px] font-light text-muted">
+            {onMap ? `პირსინგის რუკაზე ჩანს · ${onMap} წერტილი` : "პირსინგის რუკაზე არ ჩანს"}
+          </span>
+        </div>
+        {open && (
+          <>
+            <PlaceMap draft={map} onChange={setMap} others={others} name={place.name.ka} />
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" disabled={busy || !changed} className="btn btn-gold btn-sm disabled:opacity-40">
+                {busy ? "ინახება…" : "შენახვა"}
+              </button>
+              {changed && <span className="text-[13px] font-light text-muted">შეუნახავი ცვლილებები გაქვს.</span>}
+            </div>
+          </>
+        )}
       </form>
       {error && (
         <div className="mt-2.5">
@@ -188,7 +243,7 @@ function ZoneName({ zone, ...actions }: { zone: PiercingZone } & Actions) {
 }
 
 /** One zone: its two names, its places with their prices, and the form for adding a place. */
-function ZoneCard({ zone, ...actions }: { zone: PiercingZone } & Actions) {
+function ZoneCard({ zone, mapShown, onMapShown, ...actions }: { zone: PiercingZone } & MapShown & Actions) {
   const [nameKa, setNameKa] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [price, setPrice] = useState("");
@@ -230,8 +285,11 @@ function ZoneCard({ zone, ...actions }: { zone: PiercingZone } & Actions) {
           {/* the key includes the values, so a row starts afresh once its change is saved */}
           {zone.places.map((place) => (
             <PlaceRow
-              key={`${place.id}:${place.name.ka}:${place.name.en}:${place.note.ka}:${place.note.en}:${place.price}`}
+              key={`${place.id}:${place.name.ka}:${place.name.en}:${place.note.ka}:${place.note.en}:${place.price}:${JSON.stringify(place.map)}`}
               place={place}
+              others={zone.places.filter((other) => other.id !== place.id).flatMap((other) => other.map.marks)}
+              mapShown={mapShown}
+              onMapShown={onMapShown}
               {...actions}
             />
           ))}
@@ -310,6 +368,8 @@ function ZoneCard({ zone, ...actions }: { zone: PiercingZone } & Actions) {
 function ZonesCard({ zones, ...actions }: { zones: PiercingZone[] } & Actions) {
   const [ka, setKa] = useState("");
   const [en, setEn] = useState("");
+  // one place's map at a time: each open one is a 3D figure of its own
+  const [mapShown, setMapShown] = useState<string | null>(null);
   const { busy, error, run } = useAction(actions);
 
   async function addZone(event: FormEvent) {
@@ -328,6 +388,11 @@ function ZonesCard({ zones, ...actions }: { zones: PiercingZone[] } & Actions) {
         ცხვირი, ტუჩი). სახელებს წერ ორივე ენაზე: ქართული ჩანს საიტის ქართულ გვერდზე, ინგლისური —
         ინგლისურზე; ფასი ორივეგან ერთია. საიტზე მარცხნივ ზონები ჩანს, მარჯვნივ კი არჩეული ზონის ადგილები
         და ფასები.
+      </Hint>
+      <Hint className="mt-1.5">
+        პირსინგის 3D რუკაც აქედან ივსება: ადგილის ქვეშ დააჭირე „რუკაზე დამატებას“, დასვი წერტილი ფიგურაზე და
+        შეავსე შეხორცების დრო, ტკივილის დონე და ტექსტი. რუკაზე ჩანს მხოლოდ ის ადგილები, რომლებსაც წერტილი
+        აქვთ; ზონა, რომლის არც ერთ ადგილს წერტილი არ აქვს, რუკაზე საერთოდ არ გამოჩნდება.
       </Hint>
 
       <form onSubmit={addZone} className={`${row} mt-4`}>
@@ -368,7 +433,7 @@ function ZonesCard({ zones, ...actions }: { zones: PiercingZone[] } & Actions) {
       ) : (
         <ul className="mt-5 flex flex-col gap-3.5">
           {zones.map((zone) => (
-            <ZoneCard key={zone.id} zone={zone} {...actions} />
+            <ZoneCard key={zone.id} zone={zone} mapShown={mapShown} onMapShown={setMapShown} {...actions} />
           ))}
         </ul>
       )}

@@ -592,8 +592,9 @@ export const en = {
   },
   /**
    * The piercing map (app/[lang]/piercing-map): a 3D figure with a mark at
-   * every placement, zone by zone. `zones` and `points` are keyed as in
-   * lib/piercing-map.ts.
+   * every placement, zone by zone. The zones, the piercings and what is said
+   * about each come from the admin panel (lib/piercing-map.ts); these are the
+   * page's own words.
    */
   piercingMap: {
     metaTitle: "Piercing Map in 3D — Placements, Healing & Pain",
@@ -607,146 +608,17 @@ export const en = {
     figureAria: "A 3D figure of the body with a mark at every piercing placement",
     hint: "Choose a zone · drag to turn · tap a gold mark",
     zonesAria: "Zones of the body",
-    zones: { ear: "Ear", face: "Face", body: "Body", dermal: "Dermal & surface" },
     healing: "Healing",
+    price: "Price",
+    /** Shown in place of the map while no piercing has been marked on the figure. */
+    emptyTitle: "The map is on its way",
+    emptyText: "We are marking the placements on the figure. Until then, every piercing and its price is on the piercing page.",
     promptTitle: "Pick a piercing",
     promptText: "Choose a zone above the figure, then tap a gold mark or pick a piercing from the list below.",
     noWebgl: "Your browser could not draw the 3D figure. Pick a piercing from the list instead.",
     prices: "See prices",
     disclaimer:
       "Healing times are typical ranges: yours depends on aftercare and on your body. Your piercer will go over it with you.",
-    points: {
-      lobe: {
-        name: "Lobe",
-        healing: "6–8 weeks",
-        text: "The classic first piercing: soft tissue, quick to heal and easy to live with.",
-      },
-      transverseLobe: {
-        name: "Transverse lobe",
-        healing: "2–6 months",
-        text: "A bar that runs sideways through the lobe instead of front to back. Still soft tissue, but a longer channel to heal.",
-      },
-      helix: {
-        name: "Helix",
-        healing: "6–12 months",
-        text: "The upper rim of the ear. It is cartilage, so it heals slowly and dislikes being slept on.",
-      },
-      forwardHelix: {
-        name: "Forward helix",
-        healing: "6–12 months",
-        text: "The front of the rim, where the ear meets the head, just above the tragus. Often worn as two or three in a row.",
-      },
-      hiddenHelix: {
-        name: "Hidden helix",
-        healing: "6–12 months",
-        text: "Under the fold of the upper rim, so the jewelry hangs out from beneath it and the piercing itself is out of sight.",
-      },
-      flat: {
-        name: "Flat",
-        healing: "6–12 months",
-        text: "The flat stretch of cartilage between the rim and the inner fold: room for a larger stud or a small cluster.",
-      },
-      rook: {
-        name: "Rook",
-        healing: "6–12 months",
-        text: "Through the thick fold of cartilage in the upper inner ear. A strong, short pressure; it depends on the shape of your ear.",
-      },
-      snug: {
-        name: "Snug",
-        healing: "6–12 months",
-        text: "Through the inner ridge halfway down the ear. One of the more painful ear piercings, and not every ear has the ridge for it.",
-      },
-      conch: {
-        name: "Conch",
-        healing: "6–12 months",
-        text: "The bowl in the middle of the ear, for a stud or for a ring around the rim.",
-      },
-      tragus: {
-        name: "Tragus",
-        healing: "6–12 months",
-        text: "The small flap in front of the ear canal. Thick cartilage: more pressure than pain.",
-      },
-      antitragus: {
-        name: "Antitragus",
-        healing: "6–12 months",
-        text: "The small ridge opposite the tragus, just above the lobe. Thick cartilage in a small space, so it is felt more than most.",
-      },
-      industrial: {
-        name: "Industrial",
-        healing: "9–12 months",
-        text: "Two piercings in the upper ear joined by one long bar. Two holes heal at once, so it asks for patience and the right ear shape.",
-      },
-      orbital: {
-        name: "Orbital",
-        healing: "2–3 months in the lobe, 6–12 in cartilage",
-        text: "One ring through two holes set close together, on the lobe or along the rim.",
-      },
-      eyebrow: {
-        name: "Eyebrow",
-        healing: "2–3 months",
-        text: "A surface piercing through the outer edge of the brow. Quick, and milder than it looks.",
-      },
-      bridge: {
-        name: "Bridge",
-        healing: "2–3 months",
-        text: "Across the top of the nose, between the eyes. It goes through skin only, not bone or cartilage.",
-      },
-      nostril: {
-        name: "Nostril",
-        healing: "4–6 months",
-        text: "Through the side of the nose, for a stud or a ring. A sharp pinch that passes quickly, often with watering eyes.",
-      },
-      septum: {
-        name: "Septum",
-        healing: "2–3 months",
-        text: "Through the thin skin between the nostrils, not the cartilage. It can be flipped up out of sight.",
-      },
-      medusa: {
-        name: "Medusa (philtrum)",
-        healing: "2–3 months",
-        text: "In the dip above the upper lip. The area swells for the first few days.",
-      },
-      monroe: {
-        name: "Monroe",
-        healing: "2–3 months",
-        text: "Above the upper lip, off to one side, like a beauty mark. A flat disc sits on the inside.",
-      },
-      lip: {
-        name: "Lip",
-        healing: "2–3 months",
-        text: "Through the lower lip, to the side or in the middle, for a ring or a stud. It swells at first, so the first jewelry is longer.",
-      },
-      verticalLabret: {
-        name: "Vertical labret",
-        healing: "2–3 months",
-        text: "A curved bar through the lower lip itself: one end shows on the lip, the other just below it. Nothing sits inside the mouth.",
-      },
-      tongue: {
-        name: "Tongue",
-        healing: "4–8 weeks",
-        text: "Through the middle of the tongue. It heals fast, but swells for the first week: soft food and a longer bar to begin with.",
-      },
-      navel: {
-        name: "Navel",
-        healing: "6–12 months",
-        text: "Through the upper rim of the navel. Slow to heal, because clothes and movement rub it: loose waistbands help.",
-      },
-      nipple: {
-        name: "Nipple",
-        healing: "6–12 months",
-        text: "A bar through the nipple, on one side or both. A sharp, brief pain, and a long, calm healing if it is left alone.",
-      },
-      dermal: {
-        name: "Dermal",
-        healing: "1–3 months",
-        text: "A single point: an anchor sits under the skin and a top screws onto it. It can go almost anywhere flat, such as the collarbone, the chest or the cheekbone.",
-      },
-      surface: {
-        name: "Surface piercing",
-        healing: "6–12 months",
-        text: "A flat bar under the skin with two ends showing, on the collarbone, the nape or the hip. The body can push it out in time, so the spot is chosen with care.",
-      },
-    },
     ctaTitleLine1: "Ready for a",
     ctaTitleLine2: "new piercing?",
     ctaText: "Prices are on the piercing page and include standard titanium jewelry.",

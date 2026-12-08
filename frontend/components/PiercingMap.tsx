@@ -6,7 +6,7 @@ import { useState } from "react";
 import { bookPath, displayCase, localePath, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { painColors, painLevels } from "@/lib/pain-map";
-import { piercingPoints, piercingZones, type PiercingPointId, type PiercingZoneId } from "@/lib/piercing-map";
+import type { MapZone } from "@/lib/piercing-map";
 import { ArrowUpRightIcon } from "./ui/Icons";
 
 /** The 3D figure and three.js with it are fetched in the browser, after the page. */
@@ -21,21 +21,25 @@ type Props = {
   /** the words of the pain scale, shared with the pain map */
   pain: Pick<Dictionary["painMap"], "levelLabel" | "levelOf" | "levels">;
   bookLabel: string;
+  /** the zones on the map, each with its places: what the admin panel marked on the figure */
+  zones: MapZone[];
 };
 
 /**
  * The piercing map: the 3D figure on the left, with a button for each zone
- * of the body over it (the ear, the face, the body, dermal and surface
- * piercings); on the right what the picked piercing is, how long it heals and
- * how it feels, and under it every placement of the zone as a button. The
+ * of the body over it; on the right what the picked piercing is, how long it
+ * heals, how it feels and what it costs, and under it every placement of the
+ * zone as a button. The zones, the places and their marks come from the
+ * admin panel; there is at least one zone (the page shows a note otherwise). The
  * buttons pick the same marks as a tap on the figure, so the map works from
  * the keyboard, with a screen reader, and where the browser cannot draw in 3D.
  */
-export function PiercingMap({ lang, t, pain, bookLabel }: Props) {
-  const [zone, setZone] = useState<PiercingZoneId>(piercingZones[0]);
-  const [selected, setSelected] = useState<PiercingPointId | null>(null);
+export function PiercingMap({ lang, t, pain, bookLabel, zones }: Props) {
+  const [zoneId, setZone] = useState(zones[0].id);
+  const [selected, setSelected] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const point = piercingPoints.find((known) => known.id === selected);
+  const zone = zones.find((known) => known.id === zoneId) ?? zones[0];
+  const point = zone.places.find((known) => known.id === selected);
 
   return (
     <section
@@ -44,20 +48,20 @@ export function PiercingMap({ lang, t, pain, bookLabel }: Props) {
     >
       <div className="overflow-hidden rounded-[18px] border border-cream/12 bg-surface">
         <div role="group" aria-label={t.zonesAria} className="flex flex-wrap gap-2.5 border-b border-cream/12 px-5 py-4">
-          {piercingZones.map((known) => (
+          {zones.map((known) => (
             <button
-              key={known}
+              key={known.id}
               type="button"
-              aria-pressed={known === zone}
+              aria-pressed={known.id === zone.id}
               onClick={() => {
-                setZone(known);
+                setZone(known.id);
                 setSelected(null);
               }}
               className={`h-10 rounded-full border px-4 text-[14.5px] transition-colors ${
-                known === zone ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
+                known.id === zone.id ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
               }`}
             >
-              {t.zones[known]}
+              {known.name}
             </button>
           ))}
         </div>
@@ -68,7 +72,8 @@ export function PiercingMap({ lang, t, pain, bookLabel }: Props) {
             </p>
           ) : (
             <PiercingFigure
-              zone={zone}
+              zones={zones}
+              zone={zone.id}
               selected={selected}
               onSelect={setSelected}
               onFail={() => setFailed(true)}
@@ -85,13 +90,15 @@ export function PiercingMap({ lang, t, pain, bookLabel }: Props) {
           {point ? (
             <>
               <h2 className="display text-[length:calc(clamp(34px,4vw,46px)*var(--display-scale))] leading-[1.05] tracking-[0.5px] text-cream">
-                {displayCase(t.points[point.id].name, lang)}
+                {displayCase(point.name, lang)}
               </h2>
               <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-4">
-                <div>
-                  <dt className="caps label-caps">{displayCase(t.healing, lang)}</dt>
-                  <dd className="mt-2 text-[17px] text-cream">{t.points[point.id].healing}</dd>
-                </div>
+                {point.healing && (
+                  <div>
+                    <dt className="caps label-caps">{displayCase(t.healing, lang)}</dt>
+                    <dd className="mt-2 text-[17px] text-cream">{point.healing}</dd>
+                  </div>
+                )}
                 <div>
                   <dt className="caps label-caps">{displayCase(pain.levelLabel, lang)}</dt>
                   <dd className="mt-2 flex items-center gap-3 text-[17px] text-cream">
@@ -108,8 +115,12 @@ export function PiercingMap({ lang, t, pain, bookLabel }: Props) {
                     <span className="sr-only">, {pain.levelOf.replace("{level}", String(point.level))}</span>
                   </dd>
                 </div>
+                <div>
+                  <dt className="caps label-caps">{displayCase(t.price, lang)}</dt>
+                  <dd className="mt-2 text-[17px] text-cream">{point.price}</dd>
+                </div>
               </dl>
-              <p className="mt-5 text-[18px] font-light leading-[27px] text-body">{t.points[point.id].text}</p>
+              {point.text && <p className="mt-5 text-[18px] font-light leading-[27px] text-body">{point.text}</p>}
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link href={bookPath(lang, { service: "piercing" })} className="btn btn-gold">
                   {bookLabel} <ArrowUpRightIcon className="h-[13px] w-[13px]" />
@@ -129,9 +140,9 @@ export function PiercingMap({ lang, t, pain, bookLabel }: Props) {
           )}
         </div>
 
-        <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7">{displayCase(t.zones[zone], lang)}</h3>
+        <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7">{displayCase(zone.name, lang)}</h3>
         <ul className="mt-4 flex flex-wrap gap-2.5">
-          {piercingPoints.filter((known) => known.zone === zone).map((known) => {
+          {zone.places.map((known) => {
             const on = known.id === selected;
             return (
               <li key={known.id}>
@@ -143,7 +154,7 @@ export function PiercingMap({ lang, t, pain, bookLabel }: Props) {
                     on ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
                   }`}
                 >
-                  {t.points[known.id].name}
+                  {known.name}
                 </button>
               </li>
             );

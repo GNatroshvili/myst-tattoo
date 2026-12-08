@@ -1,7 +1,7 @@
 import { Piercing, inPlaces, placeIds } from "../models/Piercing.js";
-import { PiercingPlace } from "../models/PiercingPlace.js";
+import { HEALING_MAX, MAP_TEXT_MAX, MARKS_MAX, PiercingPlace } from "../models/PiercingPlace.js";
 import { PiercingZone } from "../models/PiercingZone.js";
-import { HttpError, badRequest, bilingual, isId, notFound, text } from "../utils/http.js";
+import { HttpError, badRequest, bilingual, flag, isId, notFound, text } from "../utils/http.js";
 import * as serialize from "../utils/serialize.js";
 
 /**
@@ -11,6 +11,36 @@ import * as serialize from "../utils/serialize.js";
  */
 
 const readZoneName = (value) => bilingual(value, { field: "Zone name", max: 40, required: true });
+
+/** One mark from the request: six numbers, on or near the figure. */
+function readMark(value) {
+  const mark = {};
+  for (const key of ["x", "y", "z", "nx", "ny", "nz"]) {
+    const number = value?.[key];
+    if (typeof number !== "number" || !Number.isFinite(number) || Math.abs(number) > 3) {
+      throw badRequest("A mark needs a place on the figure", "bad_mark");
+    }
+    mark[key] = Math.round(number * 1e5) / 1e5;
+  }
+  return mark;
+}
+
+/** A place's part on the piercing map, from the request: everything about it is sent together. */
+function readMap(value) {
+  const level = value?.level ?? 3;
+  if (!Number.isInteger(level) || level < 1 || level > 5) throw badRequest("Pain level must be 1 to 5", "bad_level");
+  const marks = value?.marks ?? [];
+  if (!Array.isArray(marks) || marks.length > MARKS_MAX) {
+    throw badRequest(`A piercing has at most ${MARKS_MAX} marks`, "bad_mark");
+  }
+  return {
+    healing: bilingual(value?.healing, { field: "Healing time", max: HEALING_MAX }),
+    text: bilingual(value?.text, { field: "Map text", max: MAP_TEXT_MAX }),
+    level,
+    marks: marks.map(readMark),
+    bar: marks.length === 2 && (flag(value?.bar, "Bar") ?? false),
+  };
+}
 
 /** A place's fields from the request; with `partial`, only those that were sent. */
 function readPlace(body, { partial = false } = {}) {
@@ -25,6 +55,8 @@ function readPlace(body, { partial = false } = {}) {
     fields.price = text(body?.price, { field: "Price", max: 40 });
     if (!fields.price) throw badRequest("A place needs a price");
   }
+  // a place added without its part on the map is in the price list only
+  if (body?.map !== undefined) fields.map = readMap(body.map);
   return fields;
 }
 

@@ -1,9 +1,36 @@
 import mongoose from "mongoose";
 
+export const HEALING_MAX = 60;
+export const MAP_TEXT_MAX = 500;
+/** A piercing has one end or two (a bar's two ends, or the same piercing on both sides). */
+export const MARKS_MAX = 2;
+
+/**
+ * A mark on the site's 3D figure: a point on its skin (`x`, `y`, `z`, in
+ * metres; the figure is 1.8 tall, stands on 0, faces +z, its left is +x) and
+ * the side it is seen from (`nx`, `ny`, `nz`): where the camera stood when
+ * the mark was put there. The site turns the figure that way to show it.
+ */
+const markSchema = new mongoose.Schema(
+  {
+    x: { type: Number, required: true },
+    y: { type: Number, required: true },
+    z: { type: Number, required: true },
+    nx: { type: Number, required: true },
+    ny: { type: Number, required: true },
+    nz: { type: Number, required: true },
+  },
+  { _id: false }
+);
+
 /**
  * One line of a zone's price list: a place within the zone ("წარბი" /
  * "Eyebrow" under "Face"), an optional note and its price. The name and the
  * note are kept in both languages; the price is one text for both sites.
+ *
+ * `map` is the place's part on the site's piercing map: a place with marks
+ * is shown there, on the 3D figure, with how long it heals, how much it hurts
+ * and a few words about it. A place without marks is in the price list only.
  */
 const piercingPlaceSchema = new mongoose.Schema(
   {
@@ -19,6 +46,24 @@ const piercingPlaceSchema = new mongoose.Schema(
     },
     /** as the visitor reads it on both sites: "80 ₾" */
     price: { type: String, required: true, trim: true, maxlength: 40 },
+    map: {
+      /** how long it takes to heal, as the visitor reads it: "6–12 months" */
+      healing: {
+        en: { type: String, default: "", trim: true, maxlength: HEALING_MAX },
+        ka: { type: String, default: "", trim: true, maxlength: HEALING_MAX },
+      },
+      /** a few words about the piercing */
+      text: {
+        en: { type: String, default: "", trim: true, maxlength: MAP_TEXT_MAX },
+        ka: { type: String, default: "", trim: true, maxlength: MAP_TEXT_MAX },
+      },
+      /** how much it tends to hurt, from 1 (mild) to 5 (intense) */
+      level: { type: Number, default: 3, min: 1, max: 5 },
+      /** where it sits on the figure; empty while the place is not on the map */
+      marks: { type: [markSchema], default: [] },
+      /** two marks are the two ends of one piece of jewelry: a bar is drawn between them */
+      bar: { type: Boolean, default: false },
+    },
   },
   { timestamps: true }
 );
