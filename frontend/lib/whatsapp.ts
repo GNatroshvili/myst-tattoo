@@ -5,6 +5,8 @@ export type IdeaPayload = {
   name: string;
   service: string;
   idea?: string;
+  /** where on the body, when it was picked on the 3D figure */
+  placement?: string | null;
   /** the picked days, earliest first; none is fine */
   days?: DayOption[];
   time?: string | null;
@@ -18,6 +20,7 @@ export type MessageTemplates = {
   artist: string;
   name: string;
   idea: string;
+  placement: string;
   day: string;
   /** used instead of `day` when several days are picked */
   days: string;
@@ -33,6 +36,7 @@ export function buildWhatsAppMessage(p: IdeaPayload, t: MessageTemplates) {
   if (p.artist) lines.push(fill(t.artist, { artist: p.artist }));
   lines.push(fill(t.name, { name: p.name.trim() || "-" }));
   if (p.idea?.trim()) lines.push(fill(t.idea, { idea: p.idea.trim() }));
+  if (p.placement) lines.push(fill(t.placement, { placement: p.placement }));
   const days = p.days ?? [];
   if (days.length === 1) lines.push(fill(t.day, { day: days[0].long }));
   // the long forms have commas of their own, so the days are set apart by semicolons

@@ -4,6 +4,7 @@ import { getArtist, orNothing } from "@/lib/api";
 import { getCalendarNames, getUpcomingDays } from "@/lib/dates";
 import { bookServices, displayCase, localeTags, type BookPreset, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
+import { zoneNames, type PainZoneId } from "@/lib/pain-map";
 import { instagramDmUrl, site } from "@/lib/site";
 import { localized } from "@/lib/types";
 import { getStudioContact } from "@/lib/studio";
@@ -18,12 +19,23 @@ type FormCopy = Dictionary["form"];
 const DAYS_AHEAD = 30;
 
 /** Day pills depend on "today", so this part renders at request time. */
-async function IdeaFormWithDays({ lang, t, preset }: { lang: Locale; t: FormCopy; preset?: Promise<BookPreset> }) {
+async function IdeaFormWithDays({
+  lang,
+  t,
+  zones,
+  preset,
+}: {
+  lang: Locale;
+  t: FormCopy;
+  /** the names of the parts of the body, for the placement picked on the 3D figure */
+  zones: Record<PainZoneId, string>;
+  preset?: Promise<BookPreset>;
+}) {
   await connection();
   // The address names the artist by their profile's slug; the name shown and
   // sent is the backend's own. An unknown slug books with no artist chosen,
   // and so does a backend that cannot be read: the form still works without.
-  const { artist: slug, service } = (await preset) ?? {};
+  const { artist: slug, service, placement } = (await preset) ?? {};
   const [booked, studio] = await Promise.all([slug ? orNothing(getArtist(slug)) : null, getStudioContact()]);
   const intl = localeTags[lang].intl;
   const days = getUpcomingDays(DAYS_AHEAD, site.timeZone, {
@@ -37,6 +49,8 @@ async function IdeaFormWithDays({ lang, t, preset }: { lang: Locale; t: FormCopy
       days={days}
       names={getCalendarNames(intl)}
       t={t}
+      zones={zones}
+      placement={placement}
       artist={booked ? localized(booked.nickname, lang) : null}
       // the artist's own WhatsApp, where the admin panel gave them one: the
       // booking goes there, and to the studio's number otherwise
@@ -99,7 +113,7 @@ export function IdeaSection({ lang, dict, page = false, preset }: Props) {
       <div className="mx-auto mt-[34px] grid max-w-[960px] grid-cols-[minmax(0,1fr)] items-start gap-[26px] md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
         <Reveal className="min-w-0">
           <Suspense fallback={<IdeaFormSkeleton />}>
-            <IdeaFormWithDays lang={lang} t={dict.form} preset={preset} />
+            <IdeaFormWithDays lang={lang} t={dict.form} zones={zoneNames(dict.painMap.zones)} preset={preset} />
           </Suspense>
         </Reveal>
 

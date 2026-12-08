@@ -1,0 +1,157 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useState } from "react";
+import { bookPath, displayCase, localePath, type Locale } from "@/lib/i18n/config";
+import type { Dictionary } from "@/lib/i18n/dictionaries/en";
+import { painColors, painLevels } from "@/lib/pain-map";
+import { piercingPoints, piercingZones, type PiercingPointId, type PiercingZoneId } from "@/lib/piercing-map";
+import { ArrowUpRightIcon } from "./ui/Icons";
+
+/** The 3D figure and three.js with it are fetched in the browser, after the page. */
+const PiercingFigure = dynamic(() => import("./PiercingFigure").then((module) => module.PiercingFigure), {
+  ssr: false,
+  loading: () => <div aria-hidden className="h-full w-full animate-pulse bg-cream/[0.03]" />,
+});
+
+type Props = {
+  lang: Locale;
+  t: Dictionary["piercingMap"];
+  /** the words of the pain scale, shared with the pain map */
+  pain: Pick<Dictionary["painMap"], "levelLabel" | "levelOf" | "levels">;
+  bookLabel: string;
+};
+
+/**
+ * The piercing map: the 3D figure on the left, with a button for each zone
+ * of the body over it (the ear, the face, the body, dermal and surface
+ * piercings); on the right what the picked piercing is, how long it heals and
+ * how it feels, and under it every placement of the zone as a button. The
+ * buttons pick the same marks as a tap on the figure, so the map works from
+ * the keyboard, with a screen reader, and where the browser cannot draw in 3D.
+ */
+export function PiercingMap({ lang, t, pain, bookLabel }: Props) {
+  const [zone, setZone] = useState<PiercingZoneId>(piercingZones[0]);
+  const [selected, setSelected] = useState<PiercingPointId | null>(null);
+  const [failed, setFailed] = useState(false);
+  const point = piercingPoints.find((known) => known.id === selected);
+
+  return (
+    <section
+      aria-label={t.title}
+      className="grid items-start gap-x-12 gap-y-8 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:pl-5 lg:pt-14"
+    >
+      <div className="overflow-hidden rounded-[18px] border border-cream/12 bg-surface">
+        <div role="group" aria-label={t.zonesAria} className="flex flex-wrap gap-2.5 border-b border-cream/12 px-5 py-4">
+          {piercingZones.map((known) => (
+            <button
+              key={known}
+              type="button"
+              aria-pressed={known === zone}
+              onClick={() => {
+                setZone(known);
+                setSelected(null);
+              }}
+              className={`h-10 rounded-full border px-4 text-[14.5px] transition-colors ${
+                known === zone ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
+              }`}
+            >
+              {t.zones[known]}
+            </button>
+          ))}
+        </div>
+        <div className="h-[440px] sm:h-[560px]">
+          {failed ? (
+            <p className="flex h-full items-center justify-center px-8 text-center text-[17px] font-light leading-[25px] text-body">
+              {t.noWebgl}
+            </p>
+          ) : (
+            <PiercingFigure
+              zone={zone}
+              selected={selected}
+              onSelect={setSelected}
+              onFail={() => setFailed(true)}
+              label={t.figureAria}
+            />
+          )}
+        </div>
+        <p className="border-t border-cream/12 px-5 py-4 text-[14px] font-light text-muted">{t.hint}</p>
+      </div>
+
+      <div className="min-w-0">
+        {/* read out when a piercing is picked */}
+        <div aria-live="polite" className="min-h-[290px]">
+          {point ? (
+            <>
+              <h2 className="display text-[length:calc(clamp(34px,4vw,46px)*var(--display-scale))] leading-[1.05] tracking-[0.5px] text-cream">
+                {displayCase(t.points[point.id].name, lang)}
+              </h2>
+              <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-4">
+                <div>
+                  <dt className="caps label-caps">{displayCase(t.healing, lang)}</dt>
+                  <dd className="mt-2 text-[17px] text-cream">{t.points[point.id].healing}</dd>
+                </div>
+                <div>
+                  <dt className="caps label-caps">{displayCase(pain.levelLabel, lang)}</dt>
+                  <dd className="mt-2 flex items-center gap-3 text-[17px] text-cream">
+                    <span aria-hidden className="flex gap-1">
+                      {painLevels.map((level) => (
+                        <span
+                          key={level}
+                          className="h-2.5 w-6 rounded-full bg-cream/12"
+                          style={level <= point.level ? { backgroundColor: painColors[point.level] } : undefined}
+                        />
+                      ))}
+                    </span>
+                    {pain.levels[point.level - 1]}
+                    <span className="sr-only">, {pain.levelOf.replace("{level}", String(point.level))}</span>
+                  </dd>
+                </div>
+              </dl>
+              <p className="mt-5 text-[18px] font-light leading-[27px] text-body">{t.points[point.id].text}</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href={bookPath(lang, { service: "piercing" })} className="btn btn-gold">
+                  {bookLabel} <ArrowUpRightIcon className="h-[13px] w-[13px]" />
+                </Link>
+                <Link href={localePath(lang, "/piercing")} className="btn btn-outline">
+                  {t.prices}
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="display text-[length:calc(clamp(34px,4vw,46px)*var(--display-scale))] leading-[1.05] tracking-[0.5px] text-cream">
+                {displayCase(t.promptTitle, lang)}
+              </h2>
+              <p className="mt-5 text-[18px] font-light leading-[27px] text-body">{t.promptText}</p>
+            </>
+          )}
+        </div>
+
+        <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7">{displayCase(t.zones[zone], lang)}</h3>
+        <ul className="mt-4 flex flex-wrap gap-2.5">
+          {piercingPoints.filter((known) => known.zone === zone).map((known) => {
+            const on = known.id === selected;
+            return (
+              <li key={known.id}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setSelected(on ? null : known.id)}
+                  className={`h-11 rounded-full border px-4 text-[15px] transition-colors ${
+                    on ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
+                  }`}
+                >
+                  {t.points[known.id].name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <p className="mt-7 text-[14px] font-light leading-[21px] text-muted">{t.disclaimer}</p>
+      </div>
+    </section>
+  );
+}

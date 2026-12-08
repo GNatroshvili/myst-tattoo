@@ -4,9 +4,11 @@ import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { addDays, dayOption, type CalendarNames, type DayOption } from "@/lib/dates";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
+import type { PainZoneId } from "@/lib/pain-map";
 import { buildWhatsAppMessage, whatsappUrl } from "@/lib/whatsapp";
 import { DayCalendar } from "./DayCalendar";
 import { ListSelect } from "./ListSelect";
+import { PlacementPicker } from "./PlacementPicker";
 import { WhatsAppIcon, XIcon } from "./ui/Icons";
 
 type Props = {
@@ -27,6 +29,10 @@ type Props = {
   studioNumber: string;
   /** the service the form opens on, one of `t.services`: set when it was opened for that service */
   service?: string;
+  /** the names of the parts of the body, for the placement picked on the 3D figure */
+  zones: Record<PainZoneId, string>;
+  /** the place the form opens with: set when it was opened from the pain map or the try-on */
+  placement?: PainZoneId;
 };
 
 /** how far ahead the calendar reaches, in days */
@@ -37,7 +43,17 @@ const MAX_DAYS = 3;
 const formShell =
   "flex min-w-0 flex-col gap-2 rounded-[18px] border border-cream/16 bg-surface px-5 pb-[30px] pt-[26px] sm:px-7";
 
-export function IdeaForm({ days, names, t, artist = null, artistNumber = null, studioNumber, service: asked }: Props) {
+export function IdeaForm({
+  days,
+  names,
+  t,
+  artist = null,
+  artistNumber = null,
+  studioNumber,
+  service: asked,
+  zones,
+  placement,
+}: Props) {
   // unique per instance: a hidden copy of the page can share the document
   const id = useId();
   /** the visitor may drop the artist they came with, and book with whoever is free */
@@ -45,6 +61,8 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
   const bookedArtist = withArtist ? artist : null;
   const [name, setName] = useState("");
   const [service, setService] = useState<string>(asked ?? t.services[0]);
+  /** where on the body: picked on the 3D figure, here or on the page that led here */
+  const [place, setPlace] = useState<PainZoneId | null>(placement ?? null);
 
   // Next.js keeps a page as it was left, so what a visitor typed is still
   // here when they come back. What the "Book" button they pressed asked for is
@@ -53,12 +71,13 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
   // the time before. (Coming back with the browser's own Back is not an
   // arrival: `bfcacheId` stays the same, and so does the form.)
   const { bfcacheId } = useRouter();
-  const arrival = `${bfcacheId}|${artist ?? ""}|${asked ?? ""}`;
+  const arrival = `${bfcacheId}|${artist ?? ""}|${asked ?? ""}|${placement ?? ""}`;
   const [seen, setSeen] = useState(arrival);
   if (seen !== arrival) {
     setSeen(arrival);
     setWithArtist(true);
     if (asked) setService(asked);
+    if (placement) setPlace(placement);
   }
   const [idea, setIdea] = useState("");
   /** the picked days, earliest first: the row's own, or later ones picked in the calendar */
@@ -91,7 +110,7 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const message = buildWhatsAppMessage(
-      { name, service, idea, days: picked, time, artist: bookedArtist },
+      { name, service, idea, placement: place && zones[place], days: picked, time, artist: bookedArtist },
       t.message,
     );
     // to the artist's own number while the booking is with them; a visitor who
@@ -157,6 +176,32 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
         placeholder={t.ideaPlaceholder}
         className="field h-[76px] min-h-[76px] resize-y px-3.5 py-3 font-light leading-[21px]"
       />
+
+      {/* Where on the body, picked on the 3D figure: it goes into the message.
+          Pressing the chip drops the place, as with a picked day. */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="field-label">
+          {t.placement} <span className="text-[12px] font-light text-muted">{t.optional}</span>
+        </span>
+        {place && (
+          <button
+            type="button"
+            aria-label={t.removePlacement.replace("{placement}", zones[place])}
+            onClick={() => setPlace(null)}
+            className="flex h-9 items-center gap-2 rounded-full border border-gold/55 bg-raised pl-3.5 pr-2.5 text-[13.5px] leading-none text-cream transition-colors hover:border-gold"
+          >
+            {zones[place]}
+            <XIcon className="h-3 w-3 text-gold" />
+          </button>
+        )}
+        <PlacementPicker
+          t={t.placementPicker}
+          zones={zones}
+          value={place}
+          onPick={setPlace}
+          label={place ? t.placementChange : t.placementChoose}
+        />
+      </div>
 
       {/* The calendar's panel opens against this row, across the form on phones. */}
       <div className="relative mt-3 flex items-center justify-between gap-3">
@@ -278,6 +323,7 @@ export function IdeaFormSkeleton() {
       <div className={`${well} h-[46px]`} />
       <div className={`${label} mt-3 w-28`} />
       <div className={`${well} h-[76px]`} />
+      <div className={`${label} mt-3 h-9 w-56`} />
       <div className={`${label} mt-3`} />
       <div className="flex gap-[9px] overflow-hidden pb-2">
         {Array.from({ length: 8 }).map((_, i) => (

@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { ArrowLeftIcon } from "@/components/ui/Icons";
 import { dictionaryFor, getDictionary } from "@/lib/i18n";
 import { bookServices, hasLocale, localePath, type BookPreset } from "@/lib/i18n/config";
+import { painZones } from "@/lib/pain-map";
 import { pageMetadata } from "@/lib/seo";
 
 /**
@@ -40,9 +41,11 @@ export default async function BookPage({ searchParams }: PageProps<"/[lang]/book
   // here. Not awaited here: the form reads them as it streams in, and the page
   // around it does not wait. Anything the form does not know is left out.
   const preset = searchParams.then(
-    ({ artist, service }): BookPreset => ({
+    ({ artist, service, placement }): BookPreset => ({
       artist: typeof artist === "string" ? artist : undefined,
       service: bookServices.find((known) => known === service),
+      // "?placement=<zone>", from the pain map and the try-on: the place picked there
+      placement: painZones.find((zone) => zone.id === placement)?.id,
     }),
   );
 

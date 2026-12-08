@@ -1,3 +1,5 @@
+import type { PainZoneId } from "@/lib/pain-map";
+
 /** Languages the site is published in. */
 export const locales = ["en", "ka"] as const;
 export type Locale = (typeof locales)[number];
@@ -50,6 +52,8 @@ export type BookPreset = {
   artist?: string;
   /** the service picked in the form; without one it is the first, the tattoo consultation */
   service?: BookService;
+  /** where on the body, picked on the 3D figure of the pain map or the try-on (lib/pain-map.ts) */
+  placement?: PainZoneId;
 };
 
 /**
@@ -60,10 +64,11 @@ export type BookPreset = {
  * and the form then books with that artist. A button about piercing names the
  * service, and the form opens with it picked.
  */
-export function bookPath(lang: Locale, { artist, service }: BookPreset = {}) {
+export function bookPath(lang: Locale, { artist, service, placement }: BookPreset = {}) {
   const query = new URLSearchParams();
   if (artist) query.set("artist", artist);
   if (service) query.set("service", service);
+  if (placement) query.set("placement", placement);
   const search = query.toString();
   return localePath(lang, search ? `/book?${search}` : "/book");
 }
