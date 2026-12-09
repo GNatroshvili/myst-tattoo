@@ -188,6 +188,10 @@ export const en = {
       title: "Where on the body?",
       hint: "Turn the figure and tap the place, or pick it from the list.",
       figureAria: "A 3D figure of the body: tap a part to choose it",
+      /** the two buttons over the figure, and what they choose (read out) */
+      figureChoice: "Figure",
+      figureMale: "Man",
+      figureFemale: "Woman",
       noWebgl: "Your browser could not draw the 3D figure. Pick the place from the list.",
       done: "Done",
     },
@@ -443,6 +447,10 @@ export const en = {
     lead:
       "Everyone asks the same thing first: will it hurt? Turn the figure and tap the part of the body you have in mind to see how a tattoo there usually feels, and why.",
     figureAria: "A 3D figure of the body, coloured by how much a tattoo hurts in each place",
+    /** the two buttons over the figure, and what they choose (read out) */
+    figureChoice: "Figure",
+    figureMale: "Man",
+    figureFemale: "Woman",
     hint: "Drag to turn · tap a spot",
     legendAria: "Pain scale",
     legendLow: "Mild",
@@ -560,6 +568,10 @@ export const en = {
     modeFigure: "3D figure",
     modeSkin: "Your photo or camera",
     figureAria: "A 3D figure of the body with the design on it",
+    /** the two buttons over the figure, and what they choose (read out) */
+    figureChoice: "Figure",
+    figureMale: "Man",
+    figureFemale: "Woman",
     figureHint: "Tap the body to move the design · drag sideways to turn the figure",
     skinHint: "Drag the design to where you want it",
     noWebgl: "Your browser could not draw the 3D figure. Try the design on your own photo instead.",
@@ -606,6 +618,12 @@ export const en = {
     lead:
       "Not sure what a helix or a tragus is? Choose a part of the body, turn the figure and tap a gold mark to see where each piercing sits, how long it heals and how it feels.",
     figureAria: "A 3D figure of the body with a mark at every piercing placement",
+    /** the two buttons over the figure, and what they choose (read out) */
+    figureChoice: "Figure",
+    figureMale: "Man",
+    figureFemale: "Woman",
+    /** in the figure's place, where the admin panel has marked the other figure only */
+    figureEmpty: "Nothing is marked on this figure yet. Switch to the other one to see the placements.",
     hint: "Choose a zone · drag to turn · tap a gold mark",
     zonesAria: "Zones of the body",
     healing: "Healing",

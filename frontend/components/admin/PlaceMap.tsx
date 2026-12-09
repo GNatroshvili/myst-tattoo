@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { figureSexes, type FigureSex } from "@/lib/figure-sex";
 import { ka } from "@/lib/i18n/dictionaries/ka";
-import type { PiercingMark, PiercingPlaceMap } from "@/lib/types";
+import type { FigureMarks, PiercingMark, PiercingPlaceMap } from "@/lib/types";
 import { Hint, Notice, Select } from "./ui";
 
 /** The 3D figure and three.js with it are fetched when a place's map is first opened. */
@@ -19,9 +20,12 @@ export type MapDraft = {
   textKa: string;
   textEn: string;
   level: number;
-  marks: PiercingMark[];
+  /** the place's marks on each of the two figures */
+  marks: FigureMarks;
   bar: boolean;
 };
+
+const twoEnds = (marks: FigureMarks) => marks.male.length === 2 || marks.female.length === 2;
 
 export const draftOf = (map: PiercingPlaceMap): MapDraft => ({
   healingKa: map.healing.ka,
@@ -29,7 +33,7 @@ export const draftOf = (map: PiercingPlaceMap): MapDraft => ({
   textKa: map.text.ka,
   textEn: map.text.en,
   level: map.level,
-  marks: map.marks,
+  marks: { male: map.marks.male, female: map.marks.female },
   bar: map.bar,
 });
 
@@ -39,7 +43,7 @@ export const mapOf = (draft: MapDraft) => ({
   text: { ka: draft.textKa.trim(), en: draft.textEn.trim() },
   level: draft.level,
   marks: draft.marks,
-  bar: draft.bar && draft.marks.length === 2,
+  bar: draft.bar && twoEnds(draft.marks),
 });
 
 /** Whether the draft is what is saved already. */
@@ -52,9 +56,14 @@ export function sameMap(draft: MapDraft, saved: PiercingPlaceMap) {
     mine.text.en === saved.text.en &&
     mine.level === saved.level &&
     mine.bar === saved.bar &&
-    JSON.stringify(mine.marks) === JSON.stringify(saved.marks)
+    figureSexes.every((figure) => JSON.stringify(mine.marks[figure]) === JSON.stringify(saved.marks[figure]))
   );
 }
+
+const OTHER: Record<FigureSex, FigureSex> = { male: "female", female: "male" };
+const FIGURE: Record<FigureSex, string> = { male: "კაცი", female: "ქალი" };
+/** "on the man's figure", "on the woman's figure" */
+const ON: Record<FigureSex, string> = { male: "კაცის ფიგურაზე", female: "ქალის ფიგურაზე" };
 
 /** A piercing has one end or two. */
 const ENDS = [0, 1];
@@ -65,65 +74,110 @@ const label = "mb-1.5 block text-[13px] leading-5 text-muted";
 type Props = {
   draft: MapDraft;
   onChange: (draft: MapDraft) => void;
-  /** the marks of the zone's other places, shown faintly on the figure */
-  others: PiercingMark[];
+  /** the marks of the zone's other places on each figure, shown faintly on it */
+  others: FigureMarks;
   /** the place's name, for the fields' names */
   name: string;
 };
 
 /**
- * A place's part on the site's piercing map: where it sits on the 3D figure
+ * A place's part on the site's piercing map: where it sits on the 3D figures
  * (one point, or two for a bar or a pair), how long it heals, how much it
  * hurts and a few words about it. It is saved with the rest of the place.
+ *
+ * The site has two figures, the man and the woman, and the place is marked on
+ * each: the buttons over the figure choose which one is shown and marked. A
+ * point put on one figure for the first time is put in the same place on the
+ * other too, where it can then be moved by hand.
  */
 export function PlaceMap({ draft, onChange, others, name }: Props) {
+  /** the figure shown and marked */
+  const [figure, setFigure] = useState<FigureSex>("male");
   /** which point the next press on the figure puts down */
   const [active, setActive] = useState(0);
   const [failed, setFailed] = useState(false);
-  const { marks } = draft;
+  const marks = draft.marks[figure];
+  const other = OTHER[figure];
   // a second point can be chosen only once there is a first
   const next = Math.min(active, marks.length);
 
-  function place(mark: PiercingMark) {
+  function place(mark: PiercingMark, twin: PiercingMark | null) {
     const placed = [...marks];
     placed[next] = mark;
-    onChange({ ...draft, marks: placed });
+    const theirs = draft.marks[other];
+    // the other figure gets the point too, unless it has one there already
+    const carried = twin && theirs.length === next ? [...theirs, twin] : theirs;
+    onChange({ ...draft, marks: { ...draft.marks, [figure]: placed, [other]: carried } });
   }
 
   function remove(index: number) {
-    const left = marks.filter((_, at) => at !== index);
-    onChange({ ...draft, marks: left, bar: false });
-    setActive(Math.min(left.length, 1));
+    const left = { ...draft.marks, [figure]: marks.filter((_, at) => at !== index) };
+    onChange({ ...draft, marks: left, bar: draft.bar && twoEnds(left) });
+    setActive(Math.min(left[figure].length, 1));
   }
 
   return (
     <div className="mt-1 rounded-[12px] border border-cream/14 bg-surface/60 p-3.5 sm:p-4">
       <p className="field-label">პირსინგის რუკა</p>
       <Hint className="mt-1">
-        აქ ირჩევ, სად ჩანს ეს პირსინგი საიტის 3D ფიგურაზე. მოატრიალე ფიგურა თითით ან მაუსით, აირჩიე მზა ხედი და
-        მიაახლოვე, შემდეგ დააჭირე კანს ზუსტად იმ ადგილას, სადაც პირსინგი კეთდება. ხელახლა დაჭერა წერტილს
-        გადაიტანს. ნაცრისფერი წერტილები ამ ზონის სხვა პირსინგებია. ცვლილება საიტზე „შენახვის“ შემდეგ ჩანს.
+        აქ ირჩევ, სად ჩანს ეს პირსინგი საიტის 3D ფიგურებზე. საიტზე ორი ფიგურაა, კაცი და ქალი, და წერტილი თითოეულზე
+        ცალკე ისმება: ქვემოთ აირჩიე ფიგურა, მოატრიალე თითით ან მაუსით, აირჩიე მზა ხედი და მიაახლოვე, შემდეგ დააჭირე
+        კანს ზუსტად იმ ადგილას, სადაც პირსინგი კეთდება. ხელახლა დაჭერა წერტილს გადაიტანს. როცა წერტილს ერთ ფიგურაზე
+        პირველად სვამ, ის მეორე ფიგურაზეც იმავე ადგილას დაისმება; გადართე მეორეზე, ნახე და საჭიროებისას შეასწორე.
+        ნაცრისფერი წერტილები ამ ზონის სხვა პირსინგებია. ცვლილება საიტზე „შენახვის“ შემდეგ ჩანს.
       </Hint>
 
-      <div className="mt-3.5 grid gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
+      <div role="group" aria-label={`${name}: ფიგურა`} className="mt-3.5 flex flex-wrap items-center gap-2">
+        <span className="text-[13px] leading-5 text-muted">ფიგურა:</span>
+        {figureSexes.map((one) => {
+          const count = draft.marks[one].length;
+          return (
+            <button
+              key={one}
+              type="button"
+              aria-pressed={one === figure}
+              onClick={() => {
+                setFigure(one);
+                setActive(0);
+              }}
+              className={`flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13.5px] transition-colors ${
+                one === figure ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
+              }`}
+            >
+              <span aria-hidden className={`h-2 w-2 rounded-full ${count ? "bg-gold" : "border border-cream/40"}`} />
+              {FIGURE[one]} · {count ? `${count} წერტილი` : "წერტილი არ არის"}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 grid gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
         <div className="min-w-0">
           {failed ? (
             <Notice kind="error">ამ ბრაუზერმა 3D ფიგურა ვერ დახატა. სცადე სხვა ბრაუზერი ან კომპიუტერი.</Notice>
           ) : (
             <MarkPlacer
+              // each figure is its own stage
+              key={figure}
+              figure={figure}
               marks={marks}
               bar={draft.bar}
               active={next}
-              others={others}
+              others={others[figure]}
+              twins={draft.marks[other]}
               onPlace={place}
+              onBring={(brought) => {
+                const all = { ...draft.marks, [figure]: brought };
+                onChange({ ...draft, marks: all, bar: draft.bar && twoEnds(all) });
+              }}
               onFail={() => setFailed(true)}
             />
           )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-3.5">
-          <div role="group" aria-label={`${name}: წერტილები ფიგურაზე`}>
-            <span className={label}>წერტილები ფიგურაზე</span>
+          <div role="group" aria-label={`${name}: წერტილები ${ON[figure]}`}>
+            <span className={label}>წერტილები {ON[figure]}</span>
             <ul className="flex flex-col gap-2">
               {ENDS.map((index) => {
                 const set = index < marks.length;
@@ -163,7 +217,7 @@ export function PlaceMap({ draft, onChange, others, name }: Props) {
             </ul>
             <Hint className="mt-2">
               {marks.length === 0
-                ? "სანამ წერტილი არ დაისმება, ეს ადგილი რუკაზე არ ჩანს (ფასების სიაში რჩება)."
+                ? `სანამ ${ON[figure]} წერტილი არ დაისმება, ეს ადგილი რუკაზე ამ ფიგურასთან არ ჩანს (ფასების სიაში რჩება).`
                 : "მეორე წერტილი საჭიროა, როცა პირსინგს ორი ბოლო აქვს (ინდასტრიალი, სერფისი) ან ორივე მხარეს კეთდება."}
             </Hint>
             {marks.length === 2 && (
@@ -174,7 +228,7 @@ export function PlaceMap({ draft, onChange, others, name }: Props) {
                   onChange={(event) => onChange({ ...draft, bar: event.target.checked })}
                   className="mt-0.5 h-4 w-4 accent-[#f7d54a]"
                 />
-                ორი წერტილი ერთი სამკაულის ბოლოებია: მათ შორის ღერო დაიხატოს
+                ორი წერტილი ერთი სამკაულის ბოლოებია: მათ შორის ღერო დაიხატოს (ორივე ფიგურაზე)
               </label>
             )}
           </div>

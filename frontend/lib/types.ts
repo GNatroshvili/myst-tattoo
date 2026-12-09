@@ -1,3 +1,4 @@
+import type { FigureSex } from "./figure-sex";
 import type { Locale } from "./i18n/config";
 
 /**
@@ -45,13 +46,17 @@ export type Tattoo = {
 
 /** One line of a piercing zone's price list: a place within the zone and its price. */
 /**
- * A mark on the 3D figure: a point on its skin (metres; the figure is 1.8
- * tall, stands on 0, faces +z, its left is +x) and the side it is seen from:
- * where the camera stood when the admin panel put it there.
+ * A mark on one of the 3D figures: a point on its skin (metres; the figure
+ * stands on 0, faces +z, its left is +x; the man is 1.8 tall, the woman 1.66)
+ * and the side it is seen from: where the camera stood when the admin panel
+ * put it there.
  */
 export type PiercingMark = { x: number; y: number; z: number; nx: number; ny: number; nz: number };
 
-/** A place's part on the piercing map; with no marks, the place is not on the map. */
+/** A piercing's marks on each of the two figures: one end or two, or none on a figure it is not shown on. */
+export type FigureMarks = Record<FigureSex, PiercingMark[]>;
+
+/** A place's part on the piercing map; with no marks on either figure, the place is not on the map. */
 export type PiercingPlaceMap = {
   /** how long it takes to heal, as the visitor reads it: "6–12 months" */
   healing: Localized;
@@ -59,9 +64,9 @@ export type PiercingPlaceMap = {
   text: Localized;
   /** how much it tends to hurt, from 1 (mild) to 5 (intense) */
   level: number;
-  /** one end or two */
-  marks: PiercingMark[];
-  /** the two marks are the ends of one piece of jewelry: a bar is drawn between them */
+  /** where it sits on the man's figure and on the woman's: the admin panel marks each */
+  marks: FigureMarks;
+  /** a figure's two marks are the ends of one piece of jewelry: a bar is drawn between them */
   bar: boolean;
 };
 

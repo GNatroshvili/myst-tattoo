@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
-import type { Piercing, PiercingMark, PiercingPlace, PiercingZone } from "@/lib/types";
+import type { FigureMarks, Piercing, PiercingPlace, PiercingZone } from "@/lib/types";
 import type { PanelProps } from "./AdminApp";
 import { api, form, json } from "./api";
 import { CheckPicker, type CheckOption } from "./CheckPicker";
@@ -64,7 +64,7 @@ function PlaceRow({
   onMapShown,
   reload,
   explain,
-}: { place: PiercingPlace; /** the marks of the zone's other places */ others: PiercingMark[] } & MapShown & Actions) {
+}: { place: PiercingPlace; /** the marks of the zone's other places, on each figure */ others: FigureMarks } & MapShown & Actions) {
   const [nameKa, setNameKa] = useState(place.name.ka);
   const [nameEn, setNameEn] = useState(place.name.en);
   const [price, setPrice] = useState(place.price);
@@ -73,7 +73,9 @@ function PlaceRow({
   const [map, setMap] = useState(() => draftOf(place.map));
   const { busy, error, run } = useAction({ reload, explain });
   const open = mapShown === place.id;
-  const onMap = place.map.marks.length;
+  /** how many points the place has on the man's figure and on the woman's */
+  const [onMale, onFemale] = [place.map.marks.male.length, place.map.marks.female.length];
+  const onMap = onMale + onFemale;
   const changed =
     !sameMap(map, place.map) ||
     nameKa.trim() !== place.name.ka ||
@@ -166,7 +168,9 @@ function PlaceRow({
             {open ? "რუკის დახურვა" : onMap ? "რუკაზე ჩასწორება" : "რუკაზე დამატება"}
           </button>
           <span className="text-[13px] font-light text-muted">
-            {onMap ? `პირსინგის რუკაზე ჩანს · ${onMap} წერტილი` : "პირსინგის რუკაზე არ ჩანს"}
+            {onMap
+              ? `პირსინგის რუკაზე ჩანს · კაცზე: ${onMale || "არ არის"}, ქალზე: ${onFemale || "არ არის"}`
+              : "პირსინგის რუკაზე არ ჩანს"}
           </span>
         </div>
         {open && (
@@ -287,7 +291,10 @@ function ZoneCard({ zone, mapShown, onMapShown, ...actions }: { zone: PiercingZo
             <PlaceRow
               key={`${place.id}:${place.name.ka}:${place.name.en}:${place.note.ka}:${place.note.en}:${place.price}:${JSON.stringify(place.map)}`}
               place={place}
-              others={zone.places.filter((other) => other.id !== place.id).flatMap((other) => other.map.marks)}
+              others={{
+                male: zone.places.filter((other) => other.id !== place.id).flatMap((other) => other.map.marks.male),
+                female: zone.places.filter((other) => other.id !== place.id).flatMap((other) => other.map.marks.female),
+              }}
               mapShown={mapShown}
               onMapShown={onMapShown}
               {...actions}

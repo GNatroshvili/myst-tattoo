@@ -1,6 +1,7 @@
+import type { FigureSex } from "./figure-sex";
 import type { Locale } from "./i18n/config";
 import { asPainLevel, type PainLevel } from "./pain-map";
-import { localized, type PiercingMark, type PiercingZone } from "./types";
+import { localized, type FigureMarks, type PiercingMark, type PiercingZone } from "./types";
 
 /**
  * The piercing map (app/[lang]/piercing-map): the placements marked on the 3D
@@ -8,14 +9,16 @@ import { localized, type PiercingMark, type PiercingZone } from "./types";
  *
  * Everything on it comes from the admin panel. The zones and the places are
  * the piercing price list's own; a place is on the map once it has been given
- * a mark on the figure there (with its healing time, pain level and text), and
+ * a mark on a figure there (with its healing time, pain level and text), and
  * a zone is on the map once one of its places is. A zone that is to stay off
  * the map is simply given no marks.
  *
- * A mark is a point on the figure's skin and the side it is seen from
- * (lib/types.ts, `PiercingMark`). A piercing with two ends has two marks, and
- * `bar` draws the jewelry between them. The camera's place for a zone is
- * worked out here from the zone's marks, so it needs no setting of its own.
+ * There are two figures, the man and the woman, and a place is marked on each
+ * of them by itself: a figure shows the places marked on it. A mark is a
+ * point on a figure's skin and the side it is seen from (lib/types.ts,
+ * `PiercingMark`). A piercing with two ends has two marks, and `bar` draws
+ * the jewelry between them. The camera's place for a zone is worked out here
+ * from the zone's marks, so it needs no setting of its own.
  */
 export type MapPlace = {
   id: string;
@@ -25,7 +28,8 @@ export type MapPlace = {
   healing: string;
   text: string;
   level: PainLevel;
-  marks: PiercingMark[];
+  /** where it sits on each figure; none on a figure it is not marked on */
+  marks: FigureMarks;
   bar: boolean;
 };
 export type MapZone = { id: string; name: string; places: MapPlace[] };
@@ -37,7 +41,7 @@ export function mapZones(zones: PiercingZone[], lang: Locale): MapZone[] {
       id: zone.id,
       name: localized(zone.name, lang),
       places: zone.places
-        .filter((place) => place.map.marks.length > 0)
+        .filter((place) => place.map.marks.male.length + place.map.marks.female.length > 0)
         .map((place) => ({
           id: place.id,
           name: localized(place.name, lang),
@@ -46,9 +50,16 @@ export function mapZones(zones: PiercingZone[], lang: Locale): MapZone[] {
           text: localized(place.map.text, lang),
           level: asPainLevel(place.map.level),
           marks: place.map.marks,
-          bar: place.map.bar && place.map.marks.length === 2,
+          bar: place.map.bar,
         })),
     }))
+    .filter((zone) => zone.places.length > 0);
+}
+
+/** The zones and places marked on one of the two figures. */
+export function zonesOn(zones: MapZone[], sex: FigureSex): MapZone[] {
+  return zones
+    .map((zone) => ({ ...zone, places: zone.places.filter((place) => place.marks[sex].length > 0) }))
     .filter((zone) => zone.places.length > 0);
 }
 
@@ -58,7 +69,7 @@ export function mapZones(zones: PiercingZone[], lang: Locale): MapZone[] {
 export const PIERCING_FOV = 28;
 /** In a box narrower than this (width to height) the camera steps back, so nothing is cut off at the sides. */
 export const PIERCING_ASPECT = 0.75;
-/** How much is seen, top to bottom, with the whole figure in the picture (metres). */
+/** How much is seen, top to bottom, with the whole of the man's figure in the picture (metres); the woman's is as much smaller as she is. */
 export const WHOLE_BODY = 2.1;
 
 /**
@@ -85,9 +96,10 @@ export function yawOf(marks: PiercingMark[]) {
 /**
  * The frame that shows these marks, the figure turned by `yaw`: close in on
  * marks that are close together (an ear), further back for marks far apart.
+ * `size` is how tall the marks' figure is against the man's (1 for his own).
  */
-export function frameOf(marks: PiercingMark[], yaw = yawOf(marks)): Frame {
-  if (marks.length === 0) return { yaw: 0, height: 0.92, aside: 0, span: WHOLE_BODY, depth: 0 };
+export function frameOf(marks: PiercingMark[], yaw = yawOf(marks), size = 1): Frame {
+  if (marks.length === 0) return { yaw: 0, height: 0.92 * size, aside: 0, span: WHOLE_BODY * size, depth: 0 };
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
   let [left, right, low, high, depth] = [Infinity, -Infinity, Infinity, -Infinity, 0];
@@ -100,13 +112,13 @@ export function frameOf(marks: PiercingMark[], yaw = yawOf(marks)): Frame {
     depth += (z * cos - x * sin) / marks.length;
   }
   // a mark alone, or marks close together, are shown with what is around them:
-  // a little of it on the head, where the features are small; more on the body
-  const least = low > 1.58 ? 0.12 : 0.7;
+  // a little of it on the head (above the chin), where the features are small; more on the body
+  const least = (low > 1.566 * size ? 0.12 : 0.7) * size;
   return {
     yaw,
     height: (low + high) / 2,
     aside: (left + right) / 2,
-    span: clamp(Math.max(high - low, (right - left) / PIERCING_ASPECT) * 2.5, least, WHOLE_BODY),
+    span: clamp(Math.max(high - low, (right - left) / PIERCING_ASPECT) * 2.5, least, WHOLE_BODY * size),
     depth,
   };
 }

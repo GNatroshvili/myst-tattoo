@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CanvasTexture,
   DoubleSide,
@@ -14,13 +14,16 @@ import {
   Vector3,
 } from "three";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
-import { BODY_EYE, buildBody, buildGlow, loadBody, type BodyModel, type BodyZone } from "./three/body";
+import { useFigureSex } from "@/lib/figure-sex";
+import { BODY_HEIGHT, bodyEye, buildGlow, loadBody, type BodyModel, type BodyZone } from "./three/body";
+import { standFigure } from "./three/figure";
+import { skinMaterial } from "./three/skin";
 import { createStage } from "./three/stage";
 
 type Props = {
   /** the design to lay on the body: ink on a see-through ground */
   design: HTMLCanvasElement;
-  /** the design's width on the body, in metres (the figure is 1.8 tall) */
+  /** the design's width on the body, in metres (the man is 1.8 tall) */
   size: number;
   /** how far the design is turned, in degrees */
   angle: number;
@@ -29,6 +32,7 @@ type Props = {
   tone: string;
   /** the part of the body the design was put on */
   onPlace: (zone: BodyZone) => void;
+  /** the figure could not be drawn or fetched */
   onFail: () => void;
   label: string;
 };
@@ -37,7 +41,8 @@ type Props = {
 const REACH = 0.07;
 
 /**
- * The try-on's 3D figure: the design is projected onto the body where the
+ * The try-on's 3D figure, the man or the woman, whichever the visitor chose
+ * (lib/figure-sex.ts): the design is projected onto the body where the
  * visitor taps, and follows the body's curve there (around an arm, over a
  * shoulder). A drag sideways turns the figure.
  *
@@ -47,9 +52,12 @@ const REACH = 0.07;
 export function TryOnFigure({ design, size, angle, opacity, tone, onPlace, onFail, label }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onPlace, onFail });
-  const look = useRef({ design, size, angle, opacity });
+  const look = useRef({ design, size, angle, opacity, tone });
   const lay = useRef<((changed: "design" | "shape") => void) | null>(null);
   const dye = useRef<((colour: string) => void) | null>(null);
+  const [sex] = useFigureSex();
+  /** the figure that has come and stands on the stage */
+  const [stood, setStood] = useState<string | null>(null);
 
   useEffect(() => {
     handlers.current = { onPlace, onFail };
@@ -58,14 +66,14 @@ export function TryOnFigure({ design, size, angle, opacity, tone, onPlace, onFai
   useEffect(() => {
     const box = host.current;
     if (!box) return;
-    const stage = createStage(box, { eye: BODY_EYE, spin: false });
+    const stage = createStage(box, { eye: bodyEye(), spin: false });
     if (!stage) {
       handlers.current.onFail();
       return;
     }
 
-    const skin = new MeshStandardMaterial({ color: "#d3bcb0", roughness: 0.62, side: DoubleSide });
-    /** the parts of the body, once it has come */
+    const skin = skinMaterial(look.current.tone);
+    /** the parts of the body's skin, once it has come */
     let parts: Mesh[] = [];
     stage.scene.add(buildGlow());
     dye.current = (colour) => {
@@ -118,7 +126,10 @@ export function TryOnFigure({ design, size, angle, opacity, tone, onPlace, onFai
             continue;
           }
           geometry.applyMatrix4(home);
-          decals.add(new Mesh(geometry, ink));
+          const decal = new Mesh(geometry, ink);
+          // the ink is in the body's shadows like the skin under it
+          decal.receiveShadow = true;
+          decals.add(decal);
         }
       }
       stage.draw();
@@ -153,21 +164,27 @@ export function TryOnFigure({ design, size, angle, opacity, tone, onPlace, onFai
 
     lay.current("design");
 
-    // the sculpted body once it has come, a mannequin if it cannot be had
     let gone = false;
-    const stand = (model?: BodyModel) => {
-      if (gone) return;
-      const built = buildBody(() => skin, model);
-      parts = built.parts;
-      stage.pivot.add(built.body);
-      stage.targets.push(...parts);
-      // the design starts on the chest, where it is seen at once
-      stage.scene.updateMatrixWorld(true);
-      const start = new Raycaster(new Vector3(0.07, 1.31, 3), new Vector3(0, 0, -1)).intersectObjects(parts, false)[0];
-      if (start?.face) place(start.object, start.point, start.face.normal);
-      else stage.draw();
-    };
-    loadBody().then(stand, () => stand());
+    loadBody(sex).then(
+      (model: BodyModel) => {
+        if (gone) return;
+        stage.lookFrom(bodyEye(model.height), true);
+        const figure = standFigure(stage, () => skin, model);
+        parts = figure.parts;
+        stage.targets.push(...figure.solid);
+        // the design starts high on the chest, where it is seen at once
+        stage.scene.updateMatrixWorld(true);
+        const tall = model.height / BODY_HEIGHT;
+        const from = new Vector3(0.07 * tall, model.marks.shoulderL[1] - 0.07 * tall, 3);
+        const start = new Raycaster(from, new Vector3(0, 0, -1)).intersectObjects(parts, false)[0];
+        if (start?.face) place(start.object, start.point, start.face.normal);
+        else stage.draw();
+        setStood(sex);
+      },
+      () => {
+        if (!gone) handlers.current.onFail();
+      },
+    );
 
     return () => {
       gone = true;
@@ -177,7 +194,7 @@ export function TryOnFigure({ design, size, angle, opacity, tone, onPlace, onFai
       ink.dispose();
       stage.dispose();
     };
-  }, []);
+  }, [sex]);
 
   useEffect(() => {
     look.current = { ...look.current, design };
@@ -190,8 +207,16 @@ export function TryOnFigure({ design, size, angle, opacity, tone, onPlace, onFai
   }, [size, angle, opacity]);
 
   useEffect(() => {
+    look.current = { ...look.current, tone };
     dye.current?.(tone);
   }, [tone]);
 
-  return <div ref={host} role="img" aria-label={label} className="h-full w-full" />;
+  return (
+    <div
+      ref={host}
+      role="img"
+      aria-label={label}
+      className={`h-full w-full ${stood === sex ? "" : "animate-pulse bg-cream/[0.03]"}`}
+    />
+  );
 }

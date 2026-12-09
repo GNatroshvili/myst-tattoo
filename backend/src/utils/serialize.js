@@ -44,7 +44,9 @@ export const artistBrief = (doc) =>
     ? { id: String(doc._id), slug: doc.slug, nickname: both(doc.nickname), photo: image(doc.photo) }
     : null;
 
-/** One line of a zone's price list, with its part on the piercing map (no marks: it is not on the map). */
+const marks = (list) => (list ?? []).map(({ x, y, z, nx, ny, nz }) => ({ x, y, z, nx, ny, nz }));
+
+/** One line of a zone's price list, with its part on the piercing map (no marks on either figure: it is not on the map). */
 export const piercingPlace = (doc, extra = {}) => ({
   id: String(doc._id),
   name: both(doc.name),
@@ -54,7 +56,7 @@ export const piercingPlace = (doc, extra = {}) => ({
     healing: both(doc.map?.healing),
     text: both(doc.map?.text),
     level: doc.map?.level ?? 3,
-    marks: (doc.map?.marks ?? []).map(({ x, y, z, nx, ny, nz }) => ({ x, y, z, nx, ny, nz })),
+    marks: { male: marks(doc.map?.male), female: marks(doc.map?.female) },
     bar: Boolean(doc.map?.bar),
   },
   ...extra,

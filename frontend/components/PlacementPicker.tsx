@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { painZones, type PainZoneId } from "@/lib/pain-map";
+import { FigureSwitch } from "./FigureSwitch";
 
 /** The 3D figure, fetched when the window is first opened: the form itself does not wait for it. */
 const BodyFigure = dynamic(() => import("./BodyFigure").then((module) => module.BodyFigure), {
@@ -55,7 +56,14 @@ export function PlacementPicker({ t, zones, value, onPick, label }: Props) {
       >
         {open && (
           <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
-            <div className="h-[300px] sm:h-[500px]">
+            <div className="relative h-[300px] sm:h-[500px]">
+              {!failed && (
+                <FigureSwitch
+                  label={t.figureChoice}
+                  names={{ male: t.figureMale, female: t.figureFemale }}
+                  className="absolute left-3 top-3 z-[1] bg-surface/80"
+                />
+              )}
               {failed ? (
                 <p className="flex h-full items-center justify-center px-8 text-center text-[16px] font-light leading-6">
                   {t.noWebgl}

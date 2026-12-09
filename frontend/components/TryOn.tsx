@@ -5,6 +5,7 @@ import { useState, type ChangeEvent } from "react";
 import { bookPath, displayCase, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { design, inkFrom, sampleDesigns, type Design } from "@/lib/sketch";
+import { FigureSwitch } from "./FigureSwitch";
 import type { BodyZone } from "./three/body";
 import { TryOnFigure } from "./TryOnFigure";
 import { TryOnSkin } from "./TryOnSkin";
@@ -123,7 +124,14 @@ export default function TryOn({ lang, t, zoneNames, bookLabel }: TryOnProps) {
         {mode === "skin" ? (
           <TryOnSkin designUrl={chosen.url} width={12 + scale * 0.6} angle={angle} opacity={opacity / 100} t={t} />
         ) : (
-          <div className="h-[440px] sm:h-[560px]">
+          <div className="relative h-[440px] sm:h-[560px]">
+            {!failed && (
+              <FigureSwitch
+                label={t.figureChoice}
+                names={{ male: t.figureMale, female: t.figureFemale }}
+                className="absolute left-4 top-4 z-[1] bg-surface/80"
+              />
+            )}
             {failed ? (
               <p className="flex h-full items-center justify-center px-8 text-center text-[17px] font-light leading-[25px] text-body">
                 {t.noWebgl}

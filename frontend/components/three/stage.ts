@@ -1,19 +1,22 @@
 import {
-  AmbientLight,
+  ACESFilmicToneMapping,
   DirectionalLight,
   Group,
-  HemisphereLight,
   Mesh,
+  PCFShadowMap,
   PerspectiveCamera,
+  PMREMGenerator,
   Raycaster,
   Scene,
   Vector2,
+  Vector3,
   WebGLRenderer,
   type Intersection,
   type Material,
   type Object3D,
   type Texture,
 } from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 export type StageOptions = {
   /**
@@ -77,6 +80,11 @@ export function createStage(box: HTMLElement, { eye, spin = true, tilt = 0, stil
     return null;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // the light is brought into the screen's range the way film does it: bright skin keeps its colour
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
   const canvas = renderer.domElement;
   canvas.style.cssText = still
     ? "display:block;width:100%;height:100%;pointer-events:none"
@@ -89,16 +97,29 @@ export function createStage(box: HTMLElement, { eye, spin = true, tilt = 0, stil
   const pivot = new Group();
   scene.add(pivot);
 
-  // the lights stay where they are while the model turns under them
-  scene.add(new AmbientLight(0xffffff, 0.12));
-  scene.add(new HemisphereLight(0xfff1ea, 0x2a1420, 0.75));
-  const key = new DirectionalLight(0xffffff, 2.5);
-  key.position.set(3, 3.2, 3);
-  const rim = new DirectionalLight(0xf7d54a, 1.5);
-  rim.position.set(-3, 2.6, -3.5);
-  const fill = new DirectionalLight(0xc0628f, 0.7);
-  fill.position.set(-3, 1, 2.5);
-  scene.add(key, rim, fill);
+  // The lights stay where they are while the model turns under them: a warm
+  // key from the visitor's right, a gold rim from behind, a rose fill, and a
+  // little light from all around (a room, for what the skin and the eyes reflect).
+  const room = new PMREMGenerator(renderer);
+  const around = room.fromScene(new RoomEnvironment(), 0.04);
+  room.dispose();
+  scene.environment = around.texture;
+  scene.environmentIntensity = 0.2;
+  const key = new DirectionalLight(0xfff1e4, 3.5);
+  // the key casts the model's shadows on itself: under the chin, beside the nose, between an arm and the side
+  key.castShadow = true;
+  const SHADOW_MAP = window.matchMedia("(max-width: 640px)").matches ? 1024 : 2048;
+  key.shadow.mapSize.setScalar(SHADOW_MAP);
+  key.shadow.bias = -0.0002;
+  key.shadow.radius = 2.5;
+  const rim = new DirectionalLight(0xf7d54a, 1.6);
+  rim.position.set(-2.6, 2.4, -3);
+  const fill = new DirectionalLight(0xd9a0b8, 0.42);
+  fill.position.set(-2.8, 1.2, 2.2);
+  scene.add(key, key.target, rim, fill);
+  /** where the key stands from what it lights */
+  const KEY = new Vector3(2.1, 1.75, 2.3);
+  const KEY_FAR = KEY.length();
 
   const draw = () => renderer.render(scene, camera);
 
@@ -113,6 +134,19 @@ export function createStage(box: HTMLElement, { eye, spin = true, tilt = 0, stil
     // in a narrow box the camera steps back, so the sides of the model stay in the picture
     camera.position.set(view.aside, view.height, view.distance * Math.max(1, (eye.aspect ?? 0.5) / (camera.aspect || 1)));
     camera.lookAt(view.aside, view.height, 0);
+    // The key's shadows are worked out for what is in the picture, so they are
+    // finer close in on an ear than on the whole body. (What shadows a place
+    // stands between it and the light, so nothing is missed.)
+    // Close in they take in more than the picture: a shadow's edge is then as
+    // soft as a real one, not as sharp as the picture is close.
+    const shown = Math.tan((eye.fov * Math.PI) / 360) * camera.position.z * Math.hypot(1, camera.aspect || 1) * 1.08 + 0.08;
+    const seen = Math.max(shown, Math.sqrt(shown * 1.5));
+    key.target.position.set(view.aside, view.height, 0);
+    key.position.copy(key.target.position).add(KEY);
+    Object.assign(key.shadow.camera, { left: -seen, right: seen, top: seen, bottom: -seen, near: KEY_FAR - 2.6, far: KEY_FAR + 2.6 });
+    key.shadow.camera.updateProjectionMatrix();
+    // a surface is kept out of its own shadow by a few of the shadows' dots, however much they cover
+    key.shadow.normalBias = ((seen * 2) / SHADOW_MAP) * 3;
   };
   let inView = true;
   let frame = 0;
@@ -199,6 +233,8 @@ export function createStage(box: HTMLElement, { eye, spin = true, tilt = 0, stil
         (material as Material & { map?: Texture | null }).map?.dispose();
         material.dispose();
       }
+      around.dispose();
+      key.shadow.dispose();
       renderer.dispose();
       canvas.remove();
     },

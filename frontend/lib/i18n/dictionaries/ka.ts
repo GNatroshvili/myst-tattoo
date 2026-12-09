@@ -167,6 +167,10 @@ export const ka: Dictionary = {
       title: "სხეულის რომელ ნაწილზე?",
       hint: "დაატრიალე ფიგურა და დააჭირე ადგილს, ან აირჩიე სიიდან.",
       figureAria: "სხეულის 3D ფიგურა: ასარჩევად დააჭირე ნაწილს",
+      /** the two buttons over the figure, and what they choose (read out) */
+      figureChoice: "ფიგურა",
+      figureMale: "კაცი",
+      figureFemale: "ქალი",
       noWebgl: "შენმა ბრაუზერმა 3D ფიგურა ვერ დახატა. ადგილი სიიდან აირჩიე.",
       done: "მზადაა",
     },
@@ -393,6 +397,10 @@ export const ka: Dictionary = {
     lead:
       "პირველი კითხვა ყველას ერთი აქვს: მეტკინება? დაატრიალე ფიგურა და დააჭირე სხეულის იმ ნაწილს, სადაც ტატუ გინდა — ნახავ, როგორია იქ შეგრძნება და რატომ.",
     figureAria: "სხეულის 3D ფიგურა, შეფერილი იმის მიხედვით, სად რამდენად მტკივნეულია ტატუ",
+    /** the two buttons over the figure, and what they choose (read out) */
+    figureChoice: "ფიგურა",
+    figureMale: "კაცი",
+    figureFemale: "ქალი",
     hint: "გადაათრიე დასატრიალებლად · დააჭირე ადგილს",
     legendAria: "ტკივილის სკალა",
     legendLow: "მსუბუქი",
@@ -505,6 +513,10 @@ export const ka: Dictionary = {
     modeFigure: "3D ფიგურა",
     modeSkin: "შენი ფოტო ან კამერა",
     figureAria: "სხეულის 3D ფიგურა, რომელზეც ესკიზი დევს",
+    /** the two buttons over the figure, and what they choose (read out) */
+    figureChoice: "ფიგურა",
+    figureMale: "კაცი",
+    figureFemale: "ქალი",
     figureHint: "დააჭირე სხეულს ესკიზის გადასატანად · გადაათრიე ფიგურის დასატრიალებლად",
     skinHint: "გადაათრიე ესკიზი სასურველ ადგილზე",
     noWebgl: "შენმა ბრაუზერმა 3D ფიგურა ვერ დახატა. სცადე ესკიზის მორგება საკუთარ ფოტოზე.",
@@ -543,6 +555,12 @@ export const ka: Dictionary = {
     lead:
       "არ იცი, რა არის ჰელიქსი ან ტრაგუსი? აირჩიე სხეულის ნაწილი, დაატრიალე ფიგურა და დააჭირე ოქროსფერ წერტილს — ნახავ, სად კეთდება პირსინგი, რამდენ ხანში ხორცდება და როგორია შეგრძნება.",
     figureAria: "სხეულის 3D ფიგურა, წერტილით პირსინგის ყველა ადგილზე",
+    /** the two buttons over the figure, and what they choose (read out) */
+    figureChoice: "ფიგურა",
+    figureMale: "კაცი",
+    figureFemale: "ქალი",
+    /** in the figure's place, where the admin panel has marked the other figure only */
+    figureEmpty: "ამ ფიგურაზე ჯერ არაფერია მონიშნული. განლაგების სანახავად აირჩიე მეორე ფიგურა.",
     hint: "აირჩიე ზონა · გადაათრიე დასატრიალებლად · დააჭირე ოქროსფერ წერტილს",
     zonesAria: "სხეულის ზონები",
     healing: "შეხორცება",

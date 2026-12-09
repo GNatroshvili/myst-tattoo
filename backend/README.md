@@ -146,7 +146,7 @@ The piercing page has a price list and a gallery:
 | PATCH | `/api/piercing/zones/:id` | yes | `{ name: { en, ka } }` |
 | DELETE | `/api/piercing/zones/:id` | yes | With its places; refused (409) while a photo sits only in them |
 | POST | `/api/piercing/zones/:id/places` | yes | `{ name: { en, ka }, note: { en, ka }, price }` → the zone with its places |
-| PATCH | `/api/piercing/places/:id` | yes | Any of `name`, `note`, `price`, `map` (`{ healing: { en, ka }, text: { en, ka }, level: 1–5, marks: [{ x, y, z, nx, ny, nz }] (0–2), bar }`; a place with no marks is not on the map) |
+| PATCH | `/api/piercing/places/:id` | yes | Any of `name`, `note`, `price`, `map` (`{ healing: { en, ka }, text: { en, ka }, level: 1–5, marks: { male: [{ x, y, z, nx, ny, nz }] (0–2), female: […] (0–2) }, bar }`: the place's marks on each of the site's two 3D figures; a place with no marks on either is not on the map) |
 | DELETE | `/api/piercing/places/:id` | yes | Refused (409) while it is a photo's only place |
 | GET | `/api/pain-zones` | | The tattoo pain map's zones the admin panel changed (`key`, `level`, `name`, `text`); the site shows the rest as it carries them |
 | PUT | `/api/pain-zones/:key` | yes | `{ level: 1–5, name: { en, ka }, text: { en, ka } }`; `:key` is a zone's id on the figure (`head`, `ribs`, …) |

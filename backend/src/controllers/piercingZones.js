@@ -1,5 +1,5 @@
 import { Piercing, inPlaces, placeIds } from "../models/Piercing.js";
-import { HEALING_MAX, MAP_TEXT_MAX, MARKS_MAX, PiercingPlace } from "../models/PiercingPlace.js";
+import { FIGURES, HEALING_MAX, MAP_TEXT_MAX, MARKS_MAX, PiercingPlace } from "../models/PiercingPlace.js";
 import { PiercingZone } from "../models/PiercingZone.js";
 import { HttpError, badRequest, bilingual, flag, isId, notFound, text } from "../utils/http.js";
 import * as serialize from "../utils/serialize.js";
@@ -25,20 +25,28 @@ function readMark(value) {
   return mark;
 }
 
+/** A place's marks on one figure, from the request: none, one or two. */
+function readMarks(value) {
+  const marks = value ?? [];
+  if (!Array.isArray(marks) || marks.length > MARKS_MAX) {
+    throw badRequest(`A piercing has at most ${MARKS_MAX} marks on a figure`, "bad_mark");
+  }
+  return marks.map(readMark);
+}
+
 /** A place's part on the piercing map, from the request: everything about it is sent together. */
 function readMap(value) {
   const level = value?.level ?? 3;
   if (!Number.isInteger(level) || level < 1 || level > 5) throw badRequest("Pain level must be 1 to 5", "bad_level");
-  const marks = value?.marks ?? [];
-  if (!Array.isArray(marks) || marks.length > MARKS_MAX) {
-    throw badRequest(`A piercing has at most ${MARKS_MAX} marks`, "bad_mark");
-  }
+  // `marks` is { male: [...], female: [...] }: the place's marks on each figure
+  const [male, female] = FIGURES.map((figure) => readMarks(value?.marks?.[figure]));
   return {
     healing: bilingual(value?.healing, { field: "Healing time", max: HEALING_MAX }),
     text: bilingual(value?.text, { field: "Map text", max: MAP_TEXT_MAX }),
     level,
-    marks: marks.map(readMark),
-    bar: marks.length === 2 && (flag(value?.bar, "Bar") ?? false),
+    male,
+    female,
+    bar: (male.length === 2 || female.length === 2) && (flag(value?.bar, "Bar") ?? false),
   };
 }
 

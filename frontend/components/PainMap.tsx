@@ -6,6 +6,7 @@ import { useState } from "react";
 import { bookPath, displayCase, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { painColors, painLevels, painZones, type PainZoneId, type PainZoneWords } from "@/lib/pain-map";
+import { FigureSwitch } from "./FigureSwitch";
 import { ArrowUpRightIcon } from "./ui/Icons";
 
 /**
@@ -45,7 +46,14 @@ export function PainMap({ lang, t, bookLabel, zones }: Props) {
       className="grid items-start gap-x-12 gap-y-8 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:pl-5 lg:pt-14"
     >
       <div className="overflow-hidden rounded-[18px] border border-cream/12 bg-surface">
-        <div className="h-[440px] sm:h-[560px]">
+        <div className="relative h-[440px] sm:h-[560px]">
+          {!failed && (
+            <FigureSwitch
+              label={t.figureChoice}
+              names={{ male: t.figureMale, female: t.figureFemale }}
+              className="absolute left-4 top-4 z-[1] bg-surface/80"
+            />
+          )}
           {failed ? (
             <p className="flex h-full items-center justify-center px-8 text-center text-[17px] font-light leading-[25px] text-body">
               {t.noWebgl}

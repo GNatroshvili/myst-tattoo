@@ -4,12 +4,15 @@ export const HEALING_MAX = 60;
 export const MAP_TEXT_MAX = 500;
 /** A piercing has one end or two (a bar's two ends, or the same piercing on both sides). */
 export const MARKS_MAX = 2;
+/** The site's two 3D figures: a piercing is marked on each by itself. */
+export const FIGURES = ["male", "female"];
 
 /**
- * A mark on the site's 3D figure: a point on its skin (`x`, `y`, `z`, in
- * metres; the figure is 1.8 tall, stands on 0, faces +z, its left is +x) and
- * the side it is seen from (`nx`, `ny`, `nz`): where the camera stood when
- * the mark was put there. The site turns the figure that way to show it.
+ * A mark on one of the site's 3D figures: a point on its skin (`x`, `y`, `z`,
+ * in metres; the figure stands on 0, faces +z, its left is +x; the man is 1.8
+ * tall, the woman 1.66) and the side it is seen from (`nx`, `ny`, `nz`):
+ * where the camera stood when the mark was put there. The site turns the
+ * figure that way to show it.
  */
 const markSchema = new mongoose.Schema(
   {
@@ -29,8 +32,9 @@ const markSchema = new mongoose.Schema(
  * note are kept in both languages; the price is one text for both sites.
  *
  * `map` is the place's part on the site's piercing map: a place with marks
- * is shown there, on the 3D figure, with how long it heals, how much it hurts
- * and a few words about it. A place without marks is in the price list only.
+ * is shown there, on the 3D figures, with how long it heals, how much it
+ * hurts and a few words about it. A figure shows the place where it is marked
+ * on that figure; a place without marks is in the price list only.
  */
 const piercingPlaceSchema = new mongoose.Schema(
   {
@@ -59,9 +63,11 @@ const piercingPlaceSchema = new mongoose.Schema(
       },
       /** how much it tends to hurt, from 1 (mild) to 5 (intense) */
       level: { type: Number, default: 3, min: 1, max: 5 },
-      /** where it sits on the figure; empty while the place is not on the map */
-      marks: { type: [markSchema], default: [] },
-      /** two marks are the two ends of one piece of jewelry: a bar is drawn between them */
+      /** where it sits on the man's figure; empty while the place is not marked on him */
+      male: { type: [markSchema], default: [] },
+      /** where it sits on the woman's figure; empty while the place is not marked on her */
+      female: { type: [markSchema], default: [] },
+      /** a figure's two marks are the two ends of one piece of jewelry: a bar is drawn between them */
       bar: { type: Boolean, default: false },
     },
   },

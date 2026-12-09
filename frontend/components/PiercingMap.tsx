@@ -2,11 +2,13 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useFigureSex } from "@/lib/figure-sex";
 import { bookPath, displayCase, localePath, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { painColors, painLevels } from "@/lib/pain-map";
-import type { MapZone } from "@/lib/piercing-map";
+import { zonesOn, type MapZone } from "@/lib/piercing-map";
+import { FigureSwitch } from "./FigureSwitch";
 import { ArrowUpRightIcon } from "./ui/Icons";
 
 /** The 3D figure and three.js with it are fetched in the browser, after the page. */
@@ -33,13 +35,20 @@ type Props = {
  * admin panel; there is at least one zone (the page shows a note otherwise). The
  * buttons pick the same marks as a tap on the figure, so the map works from
  * the keyboard, with a screen reader, and where the browser cannot draw in 3D.
+ *
+ * The figure is the man's or the woman's, as the visitor chose; each shows
+ * the places the admin panel marked on it.
  */
 export function PiercingMap({ lang, t, pain, bookLabel, zones }: Props) {
+  const [sex] = useFigureSex();
   const [zoneId, setZone] = useState(zones[0].id);
   const [selected, setSelected] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const zone = zones.find((known) => known.id === zoneId) ?? zones[0];
-  const point = zone.places.find((known) => known.id === selected);
+  /** what is marked on the figure shown */
+  const shown = useMemo(() => zonesOn(zones, sex), [zones, sex]);
+  // none where the admin panel has marked the other figure only
+  const zone = shown.find((known) => known.id === zoneId) ?? shown.at(0);
+  const point = zone?.places.find((known) => known.id === selected);
 
   return (
     <section
@@ -48,27 +57,36 @@ export function PiercingMap({ lang, t, pain, bookLabel, zones }: Props) {
     >
       <div className="overflow-hidden rounded-[18px] border border-cream/12 bg-surface">
         <div role="group" aria-label={t.zonesAria} className="flex flex-wrap gap-2.5 border-b border-cream/12 px-5 py-4">
-          {zones.map((known) => (
+          {shown.map((known) => (
             <button
               key={known.id}
               type="button"
-              aria-pressed={known.id === zone.id}
+              aria-pressed={known.id === zone?.id}
               onClick={() => {
                 setZone(known.id);
                 setSelected(null);
               }}
               className={`h-10 rounded-full border px-4 text-[14.5px] transition-colors ${
-                known.id === zone.id ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
+                known.id === zone?.id ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
               }`}
             >
               {known.name}
             </button>
           ))}
+          {/* keeps the row's height where this figure has no zones */}
+          {shown.length === 0 && <span aria-hidden className="h-10" />}
         </div>
-        <div className="h-[440px] sm:h-[560px]">
-          {failed ? (
+        <div className="relative h-[440px] sm:h-[560px]">
+          {!failed && (
+            <FigureSwitch
+              label={t.figureChoice}
+              names={{ male: t.figureMale, female: t.figureFemale }}
+              className="absolute left-4 top-4 z-[1] bg-surface/80"
+            />
+          )}
+          {failed || !zone ? (
             <p className="flex h-full items-center justify-center px-8 text-center text-[17px] font-light leading-[25px] text-body">
-              {t.noWebgl}
+              {zone ? t.noWebgl : t.figureEmpty}
             </p>
           ) : (
             <PiercingFigure
@@ -140,9 +158,9 @@ export function PiercingMap({ lang, t, pain, bookLabel, zones }: Props) {
           )}
         </div>
 
-        <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7">{displayCase(zone.name, lang)}</h3>
+        {zone && <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7">{displayCase(zone.name, lang)}</h3>}
         <ul className="mt-4 flex flex-wrap gap-2.5">
-          {zone.places.map((known) => {
+          {zone?.places.map((known) => {
             const on = known.id === selected;
             return (
               <li key={known.id}>
