@@ -7,6 +7,7 @@ import { bookPath, displayCase, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { painColors, painLevels, painZones, type PainZoneId, type PainZoneWords } from "@/lib/pain-map";
 import { FigureSwitch } from "./FigureSwitch";
+import { ListSelect } from "./ListSelect";
 import { ArrowUpRightIcon } from "./ui/Icons";
 
 /**
@@ -33,6 +34,11 @@ type Props = {
  * placement feels like, and under it every placement as a button. The
  * buttons pick the same zones as a tap on the figure, so the map works from
  * the keyboard, with a screen reader, and where the browser cannot draw in 3D.
+ *
+ * On a narrow screen the two stand one under the other, and the buttons
+ * would be a screen below the figure. There the placements are a drop-down
+ * over the figure instead (the site's own, as in the booking form), so one is
+ * picked with the figure in view.
  */
 export function PainMap({ lang, t, bookLabel, zones }: Props) {
   const [selected, setSelected] = useState<PainZoneId | null>(null);
@@ -46,6 +52,21 @@ export function PainMap({ lang, t, bookLabel, zones }: Props) {
       className="grid items-start gap-x-12 gap-y-8 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:pl-5 lg:pt-14"
     >
       <div className="overflow-hidden rounded-[18px] border border-cream/12 bg-surface">
+        <div className="border-b border-cream/12 px-5 py-4 lg:hidden">
+          <ListSelect
+            id="pain-map-place"
+            label={t.promptTitle}
+            placeholder={t.promptTitle}
+            value={selected ?? ""}
+            options={painZones.map((known) => ({
+              value: known.id,
+              label: zones[known.id].name,
+              dot: painColors[zones[known.id].level],
+            }))}
+            onChange={(id) => setSelected(painZones.find((known) => known.id === id)?.id ?? null)}
+            long
+          />
+        </div>
         <div className="relative h-[440px] sm:h-[560px]">
           {!failed && (
             <FigureSwitch
@@ -85,8 +106,8 @@ export function PainMap({ lang, t, bookLabel, zones }: Props) {
       </div>
 
       <div className="min-w-0">
-        {/* read out when a placement is picked */}
-        <div aria-live="polite" className="min-h-[250px]">
+        {/* read out when a placement is picked; as tall as what it says, with no room kept for the longer text */}
+        <div aria-live="polite">
           {zone ? (
             <>
               <p className="caps label-caps">{displayCase(t.levelLabel, lang)}</p>
@@ -125,8 +146,9 @@ export function PainMap({ lang, t, bookLabel, zones }: Props) {
           )}
         </div>
 
-        <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7">{displayCase(t.zonesTitle, lang)}</h3>
-        <ul className="mt-4 flex flex-wrap gap-2.5">
+        {/* on a narrow screen the drop-down over the figure stands for these */}
+        <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7 max-lg:hidden">{displayCase(t.zonesTitle, lang)}</h3>
+        <ul className="mt-4 flex flex-wrap gap-2.5 max-lg:hidden">
           {painZones.map((known) => {
             const on = known.id === selected;
             return (

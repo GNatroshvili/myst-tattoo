@@ -9,6 +9,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 import { painColors, painLevels } from "@/lib/pain-map";
 import { zonesOn, type MapZone } from "@/lib/piercing-map";
 import { FigureSwitch } from "./FigureSwitch";
+import { ListSelect } from "./ListSelect";
 import { ArrowUpRightIcon } from "./ui/Icons";
 
 /** The 3D figure and three.js with it are fetched in the browser, after the page. */
@@ -38,6 +39,11 @@ type Props = {
  *
  * The figure is the man's or the woman's, as the visitor chose; each shows
  * the places the admin panel marked on it.
+ *
+ * On a narrow screen the two stand one under the other, and the buttons
+ * would be a screen below the figure. There every placement, zone by zone,
+ * is in a drop-down over the figure instead (the site's own, as in the
+ * booking form): picking one opens its zone too.
  */
 export function PiercingMap({ lang, t, pain, bookLabel, zones }: Props) {
   const [sex] = useFigureSex();
@@ -56,25 +62,47 @@ export function PiercingMap({ lang, t, pain, bookLabel, zones }: Props) {
       className="grid items-start gap-x-12 gap-y-8 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:pl-5 lg:pt-14"
     >
       <div className="overflow-hidden rounded-[18px] border border-cream/12 bg-surface">
-        <div role="group" aria-label={t.zonesAria} className="flex flex-wrap gap-2.5 border-b border-cream/12 px-5 py-4">
-          {shown.map((known) => (
-            <button
-              key={known.id}
-              type="button"
-              aria-pressed={known.id === zone?.id}
-              onClick={() => {
-                setZone(known.id);
-                setSelected(null);
-              }}
-              className={`h-10 rounded-full border px-4 text-[14.5px] transition-colors ${
-                known.id === zone?.id ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
-              }`}
-            >
-              {known.name}
-            </button>
-          ))}
-          {/* keeps the row's height where this figure has no zones */}
-          {shown.length === 0 && <span aria-hidden className="h-10" />}
+        <div className="border-b border-cream/12 px-5 py-4">
+          <div role="group" aria-label={t.zonesAria} className="flex flex-wrap gap-2.5">
+            {shown.map((known) => (
+              <button
+                key={known.id}
+                type="button"
+                aria-pressed={known.id === zone?.id}
+                onClick={() => {
+                  setZone(known.id);
+                  setSelected(null);
+                }}
+                // a long zone name takes two lines on a phone: the button grows with it
+                className={`min-h-10 rounded-[20px] border px-4 py-1.5 text-[14.5px] leading-[19px] transition-colors ${
+                  known.id === zone?.id ? "border-gold text-gold" : "border-cream/28 text-cream hover:border-cream/60"
+                }`}
+              >
+                {known.name}
+              </button>
+            ))}
+            {/* keeps the row's height where this figure has no zones */}
+            {shown.length === 0 && <span aria-hidden className="h-10" />}
+          </div>
+          {shown.length > 0 && (
+            <div className="mt-3 lg:hidden">
+              <ListSelect
+                id="piercing-map-place"
+                label={t.promptTitle}
+                placeholder={t.promptTitle}
+                value={point?.id ?? ""}
+                options={shown.flatMap((known) =>
+                  known.places.map((place) => ({ value: place.id, label: place.name, group: displayCase(known.name, lang) })),
+                )}
+                onChange={(id) => {
+                  const home = shown.find((known) => known.places.some((place) => place.id === id));
+                  if (home) setZone(home.id);
+                  setSelected(home ? id : null);
+                }}
+                long
+              />
+            </div>
+          )}
         </div>
         <div className="relative h-[440px] sm:h-[560px]">
           {!failed && (
@@ -103,8 +131,8 @@ export function PiercingMap({ lang, t, pain, bookLabel, zones }: Props) {
       </div>
 
       <div className="min-w-0">
-        {/* read out when a piercing is picked */}
-        <div aria-live="polite" className="min-h-[290px]">
+        {/* read out when a piercing is picked; as tall as what it says, with no room kept for the longer text */}
+        <div aria-live="polite">
           {point ? (
             <>
               <h2 className="display text-[length:calc(clamp(34px,4vw,46px)*var(--display-scale))] leading-[1.05] tracking-[0.5px] text-cream">
@@ -158,8 +186,11 @@ export function PiercingMap({ lang, t, pain, bookLabel, zones }: Props) {
           )}
         </div>
 
-        {zone && <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7">{displayCase(zone.name, lang)}</h3>}
-        <ul className="mt-4 flex flex-wrap gap-2.5">
+        {/* on a narrow screen the drop-down over the figure stands for these */}
+        {zone && (
+          <h3 className="caps label-caps mt-9 border-t border-cream/12 pt-7 max-lg:hidden">{displayCase(zone.name, lang)}</h3>
+        )}
+        <ul className="mt-4 flex flex-wrap gap-2.5 max-lg:hidden">
           {zone?.places.map((known) => {
             const on = known.id === selected;
             return (

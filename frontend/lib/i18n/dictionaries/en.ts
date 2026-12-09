@@ -461,7 +461,7 @@ export const en = {
     levels: ["Mild", "Noticeable", "Moderate", "Strong", "Intense"],
     promptTitle: "Pick a placement",
     promptText:
-      "Turn the figure and tap the part of the body you are thinking of, or choose it from the list below.",
+      "Turn the figure and tap the part of the body you are thinking of, or choose it from the list.",
     zonesTitle: "All placements",
     /** Shown in place of the figure where the browser cannot draw in 3D. */
     noWebgl: "Your browser could not draw the 3D figure. Pick a placement from the list instead.",
@@ -632,7 +632,7 @@ export const en = {
     emptyTitle: "The map is on its way",
     emptyText: "We are marking the placements on the figure. Until then, every piercing and its price is on the piercing page.",
     promptTitle: "Pick a piercing",
-    promptText: "Choose a zone above the figure, then tap a gold mark or pick a piercing from the list below.",
+    promptText: "Choose a zone above the figure, then tap a gold mark or pick a piercing from the list.",
     noWebgl: "Your browser could not draw the 3D figure. Pick a piercing from the list instead.",
     prices: "See prices",
     disclaimer:
