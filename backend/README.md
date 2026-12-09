@@ -14,6 +14,7 @@ cp .env.example .env   # then fill in ADMIN_PASSWORD and SESSION_SECRET
 npm install
 npm run seed           # optional, once: adds five starting tattoo styles
 npm run seed:demo      # optional: demo artists, tattoos, piercings, blog articles, a course and the about page
+npm run seed:piercing-map  # optional: puts the price list's places on the 3D piercing map (says what it would do; `-- --apply` writes)
 npm run dev            # http://localhost:5000
 ```
 
@@ -140,13 +141,16 @@ The piercing page has a price list and a gallery:
 | POST | `/api/tattoos` | yes | Form: `photo`, `styles` (one or more), `artist` (optional), `featured` (optional, `true`/`false`) |
 | PATCH | `/api/tattoos/:id` | yes | `styles` (one or more), `artist` ("" detaches), `featured`, `photo` |
 | DELETE | `/api/tattoos/:id` | yes | Also deletes the photo files |
-| GET | `/api/piercing/zones` | | All zones, each with its `places` (name, note, price) |
+| GET | `/api/piercing/zones` | | All zones, each with its `places` (name, note, price, and `map`: its part on the site's 3D piercing map) |
 | POST | `/api/piercing/zones` | yes | `{ name: { en, ka } }` |
 | PATCH | `/api/piercing/zones/:id` | yes | `{ name: { en, ka } }` |
 | DELETE | `/api/piercing/zones/:id` | yes | With its places; refused (409) while a photo sits only in them |
 | POST | `/api/piercing/zones/:id/places` | yes | `{ name: { en, ka }, note: { en, ka }, price }` → the zone with its places |
-| PATCH | `/api/piercing/places/:id` | yes | Any of `name`, `note`, `price` |
+| PATCH | `/api/piercing/places/:id` | yes | Any of `name`, `note`, `price`, `map` (`{ healing: { en, ka }, text: { en, ka }, level: 1–5, marks: { male: [{ x, y, z, nx, ny, nz }] (0–2), female: […] (0–2) }, bar }`: the place's marks on each of the site's two 3D figures; a place with no marks on either is not on the map) |
 | DELETE | `/api/piercing/places/:id` | yes | Refused (409) while it is a photo's only place |
+| GET | `/api/pain-zones` | | The tattoo pain map's zones the admin panel changed (`key`, `level`, `name`, `text`); the site shows the rest as it carries them |
+| PUT | `/api/pain-zones/:key` | yes | `{ level: 1–5, name: { en, ka }, text: { en, ka } }`; `:key` is a zone's id on the figure (`head`, `ribs`, …) |
+| DELETE | `/api/pain-zones/:key` | yes | Forgets what was saved: the zone is shown as the site carries it again |
 | GET | `/api/blog/topics` | | Blog topics in the order they were added, each with `postCount` |
 | POST | `/api/blog/topics` | yes | JSON: `name: { ka, en }` |
 | PATCH | `/api/blog/topics/:id` | yes | JSON: `name: { ka, en }` |

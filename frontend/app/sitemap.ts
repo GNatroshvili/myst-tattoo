@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { getSitemapLists } from "@/lib/api";
 import { defaultLocale, localePath, locales, type Locale } from "@/lib/i18n/config";
 import { siteOrigin } from "@/lib/site-url";
+import { tourPublished } from "@/lib/tour";
 import type { Photo } from "@/lib/types";
 
 /**
@@ -24,7 +25,21 @@ import type { Photo } from "@/lib/types";
  * The booking page (/book) is left out on purpose: it is reached from the
  * "Book" buttons only, and asks not to be listed.
  */
-const pages = ["/", "/about", "/artists", "/tattoos", "/piercing", "/course", "/blog", "/privacy"];
+const pages = [
+  "/",
+  "/about",
+  "/artists",
+  "/tattoos",
+  "/piercing",
+  "/try-on",
+  "/pain-map",
+  "/piercing-map",
+  // the tour is listed once it shows the studio's own photos (lib/tour.ts)
+  ...(tourPublished ? ["/tour"] : []),
+  "/course",
+  "/blog",
+  "/privacy",
+];
 
 /** A sitemap may name at most this many photos for one page. */
 const IMAGES_MAX = 1000;

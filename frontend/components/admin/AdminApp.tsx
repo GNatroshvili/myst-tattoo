@@ -12,6 +12,7 @@ import type {
   Piercing,
   PiercingZone,
   PrivacyPolicy,
+  SavedPainZone,
   Stat,
   Studio,
   Style,
@@ -24,6 +25,7 @@ import { BlogPanel } from "./BlogPanel";
 import { CoursePanel } from "./CoursePanel";
 import { FaqPanel } from "./FaqPanel";
 import { LoginForm } from "./LoginForm";
+import { PainPanel } from "./PainPanel";
 import { PiercingPanel } from "./PiercingPanel";
 import { PrivacyPanel } from "./PrivacyPanel";
 import { StatsPanel } from "./StatsPanel";
@@ -41,6 +43,8 @@ export type AdminData = {
   piercings: Piercing[];
   /** piercing zones, each with its places and prices */
   zones: PiercingZone[];
+  /** the pain map's zones that were changed here; the others are as the site carries them */
+  painZones: SavedPainZone[];
   styles: Style[];
   /** blog articles, newest first */
   posts: BlogPost[];
@@ -79,6 +83,7 @@ const tabs = [
   { key: "artists", label: "არტისტები", Panel: ArtistsPanel },
   { key: "tattoos", label: "ტატუები", Panel: TattoosPanel },
   { key: "piercings", label: "პირსინგი", Panel: PiercingPanel },
+  { key: "painZones", label: "ტკივილის რუკა", Panel: PainPanel },
   { key: "styles", label: "სტილები", Panel: StylesPanel },
   { key: "posts", label: "ბლოგი", Panel: BlogPanel },
   { key: "course", label: "კურსი", Panel: CoursePanel },
@@ -137,12 +142,13 @@ export function AdminApp() {
   const reload = useCallback(async () => {
     const mine = ++started.current;
     try {
-      const [artists, tattoos, piercings, zones, styles, posts, topics, course, about, stats, faqs, privacy, studio] =
+      const [artists, tattoos, piercings, zones, painZones, styles, posts, topics, course, about, stats, faqs, privacy, studio] =
         await Promise.all([
           api<Artist[]>("/artists"),
           api<Tattoo[]>("/tattoos"),
           api<Piercing[]>("/piercings"),
           api<PiercingZone[]>("/piercing/zones"),
+          api<SavedPainZone[]>("/pain-zones"),
           api<Style[]>("/styles"),
           api<BlogPost[]>("/blog/posts"),
           api<BlogTopic[]>("/blog/topics"),
@@ -161,7 +167,7 @@ export function AdminApp() {
       // is dropped and whoever waited for it carries on with the newer data.
       if (mine < shown.current) return;
       shown.current = mine;
-      const kept = { artists, tattoos, piercings, zones, styles, posts, topics, course, about, stats, faqs, privacy };
+      const kept = { artists, tattoos, piercings, zones, painZones, styles, posts, topics, course, about, stats, faqs, privacy }; // prettier-ignore
       setData({ ...kept, studio: studio ?? { phone: "", updatedAt: null } });
       setLoadError("");
     } catch (err) {
@@ -306,8 +312,9 @@ export function AdminApp() {
               }`}
             >
               {label}
-              {/* how many there are; the course, the studio's number and the policy are one thing each, the password is no data */}
-              {data && key !== "course" && key !== "studio" && key !== "privacy" && key !== "password" && (
+              {/* how many there are; the course, the studio's number and the policy are one thing each, the
+                  pain map always has the same zones, the password is no data */}
+              {data && key !== "painZones" && key !== "course" && key !== "studio" && key !== "privacy" && key !== "password" && (
                 <span className="ml-2 text-muted">{data[key].length}</span>
               )}
             </button>

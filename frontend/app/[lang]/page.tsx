@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Backdrop } from "@/components/Backdrop";
+import { Explore3d } from "@/components/Explore3d";
 import { Faq } from "@/components/Faq";
 import { FeaturedWorks } from "@/components/FeaturedWorks";
 import { Footer } from "@/components/Footer";
@@ -37,6 +38,7 @@ export default async function HomePage() {
           <StudioStats lang={lang} dict={dict} />
           <StudioServices lang={lang} dict={dict} />
           <FeaturedWorks lang={lang} dict={dict} />
+          <Explore3d lang={lang} t={dict.explore3d} />
           <GiftVouchers lang={lang} t={dict.vouchers} />
           <StudioReviews lang={lang} dict={dict} />
           <IdeaSection lang={lang} dict={dict} />

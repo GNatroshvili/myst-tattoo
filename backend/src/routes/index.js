@@ -6,6 +6,7 @@ import * as blogPosts from "../controllers/blogPosts.js";
 import * as blogTopics from "../controllers/blogTopics.js";
 import * as course from "../controllers/course.js";
 import * as faqs from "../controllers/faqs.js";
+import * as painZones from "../controllers/painZones.js";
 import * as piercings from "../controllers/piercings.js";
 import * as piercingZones from "../controllers/piercingZones.js";
 import * as privacy from "../controllers/privacy.js";
@@ -64,6 +65,11 @@ api.post("/piercings", requireAdmin, photoUpload, piercings.createPiercing);
 api.put("/piercings/order", requireAdmin, piercings.orderPiercings);
 api.patch("/piercings/:id", requireAdmin, photoUpload, piercings.updatePiercing);
 api.delete("/piercings/:id", requireAdmin, piercings.deletePiercing);
+
+// the tattoo pain map's zones, where the admin panel changed them; `:key` is a zone's name in the figure
+api.get("/pain-zones", painZones.listPainZones);
+api.put("/pain-zones/:key", requireAdmin, painZones.savePainZone);
+api.delete("/pain-zones/:key", requireAdmin, painZones.resetPainZone);
 
 // the blog: topics, and the articles filed under them.
 // `:key` is an article's id or the slug from its address
