@@ -34,8 +34,9 @@ const CALENDAR_REACH = 365;
 /** how many days a visitor may offer */
 const MAX_DAYS = 3;
 
+/** `flex-1`: beside the steps the card is as tall as their column (see IdeaSection) */
 const formShell =
-  "flex min-w-0 flex-col gap-2 rounded-[18px] border border-cream/16 bg-surface px-5 pb-[30px] pt-[26px] sm:px-7";
+  "flex min-w-0 flex-1 flex-col gap-2 rounded-[18px] border border-cream/16 bg-surface px-5 pb-[30px] pt-[26px] sm:px-7";
 
 export function IdeaForm({ days, names, t, artist = null, artistNumber = null, studioNumber, service: asked }: Props) {
   // unique per instance: a hidden copy of the page can share the document
@@ -43,7 +44,6 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
   /** the visitor may drop the artist they came with, and book with whoever is free */
   const [withArtist, setWithArtist] = useState(true);
   const bookedArtist = withArtist ? artist : null;
-  const [name, setName] = useState("");
   const [service, setService] = useState<string>(asked ?? t.services[0]);
 
   // Next.js keeps a page as it was left, so what a visitor typed is still
@@ -60,10 +60,8 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
     setWithArtist(true);
     if (asked) setService(asked);
   }
-  const [idea, setIdea] = useState("");
   /** the picked days, earliest first: the row's own, or later ones picked in the calendar */
   const [picked, setPicked] = useState<DayOption[]>([]);
-  const [time, setTime] = useState<string | null>(null);
   const today = days[0].iso;
   const full = picked.length >= MAX_DAYS;
   /** days picked in the calendar that the row does not have */
@@ -90,10 +88,7 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const message = buildWhatsAppMessage(
-      { name, service, idea, days: picked, time, artist: bookedArtist },
-      t.message,
-    );
+    const message = buildWhatsAppMessage({ service, days: picked, artist: bookedArtist }, t.message);
     // to the artist's own number while the booking is with them; a visitor who
     // dropped the artist books with the studio, on the studio's number
     const number = (bookedArtist && artistNumber) || studioNumber;
@@ -119,21 +114,7 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
         </div>
       )}
 
-      <label htmlFor={`${id}-name`} className="field-label">
-        {t.name}
-      </label>
-      <input
-        id={`${id}-name`}
-        name="name"
-        type="text"
-        autoComplete="name"
-        required
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        className="field h-[46px] px-3.5"
-      />
-
-      <label id={`${id}-service-label`} htmlFor={`${id}-service`} className="field-label mt-3">
+      <label id={`${id}-service-label`} htmlFor={`${id}-service`} className="field-label">
         {t.service}
       </label>
       <ListSelect
@@ -143,19 +124,6 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
         value={service}
         options={t.services}
         onChange={setService}
-      />
-
-      <label htmlFor={`${id}-idea`} className="field-label mt-3">
-        {t.idea} <span className="text-[12px] font-light text-muted">{t.optional}</span>
-      </label>
-      <textarea
-        id={`${id}-idea`}
-        name="idea"
-        rows={3}
-        value={idea}
-        onChange={(e) => setIdea(e.target.value)}
-        placeholder={t.ideaPlaceholder}
-        className="field h-[76px] min-h-[76px] resize-y px-3.5 py-3 font-light leading-[21px]"
       />
 
       {/* The calendar's panel opens against this row, across the form on phones. */}
@@ -232,36 +200,13 @@ export function IdeaForm({ days, names, t, artist = null, artistNumber = null, s
         </ul>
       )}
 
-      <div id={`${id}-time-label`} className="field-label mt-2.5">
-        {t.time}
+      {/* at the foot of the card, however tall the column beside it makes it */}
+      <div className="mt-auto pt-6">
+        <button type="submit" className="btn btn-gold h-12 w-full">
+          <WhatsAppIcon className="h-5 w-5" />
+          {t.submit}
+        </button>
       </div>
-      {/* Buttons that are on or off, not radio buttons: pressing the one that
-          is on turns it off again, which a radio button never does. */}
-      <div
-        role="group"
-        aria-labelledby={`${id}-time-label`}
-        className="grid grid-cols-3 gap-[9px]"
-      >
-        {t.times.map((slot) => {
-          const active = slot === time;
-          return (
-            <button
-              key={slot}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setTime(active ? null : slot)}
-              className="choice h-[46px] min-w-0 px-1.5 text-[15px]"
-            >
-              {slot}
-            </button>
-          );
-        })}
-      </div>
-
-      <button type="submit" className="btn btn-gold mt-6 h-12 w-full">
-        <WhatsAppIcon className="h-5 w-5" />
-        {t.submit}
-      </button>
     </form>
   );
 }
@@ -272,25 +217,17 @@ export function IdeaFormSkeleton() {
   const well = "rounded-[10px] border border-cream/10 bg-ink";
   return (
     <div className={`${formShell} animate-pulse`} aria-hidden>
-      <div className={label} />
+      <div className={`${label} w-16`} />
       <div className={`${well} h-[46px]`} />
-      <div className={`${label} mt-3 w-16`} />
-      <div className={`${well} h-[46px]`} />
-      <div className={`${label} mt-3 w-28`} />
-      <div className={`${well} h-[76px]`} />
       <div className={`${label} mt-3`} />
       <div className="flex gap-[9px] overflow-hidden pb-2">
         {Array.from({ length: 8 }).map((_, i) => (
           <div key={i} className={`${well} h-[62px] w-14 shrink-0`} />
         ))}
       </div>
-      <div className={`${label} mt-2.5`} />
-      <div className="grid grid-cols-3 gap-[9px]">
-        <div className={`${well} h-[46px]`} />
-        <div className={`${well} h-[46px]`} />
-        <div className={`${well} h-[46px]`} />
+      <div className="mt-auto pt-6">
+        <div className="h-12 rounded-full bg-gold/25" />
       </div>
-      <div className="mt-6 h-12 rounded-full bg-gold/25" />
     </div>
   );
 }

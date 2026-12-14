@@ -148,13 +148,9 @@ export const en = {
   },
   form: {
     aria: "Booking request",
-    name: "Your name",
     service: "Service",
     /** in the order of `bookServices` (lib/i18n/config): a booking link picks one by its place */
     services: ["Tattoo Consultation", "Piercing", "Gift Card"],
-    idea: "Idea",
-    optional: "(optional)",
-    ideaPlaceholder: "e.g. moon and stars, fine line, wrist, ~5 cm",
     day: "Preferred days",
     /** beside the label: how many days may be picked */
     dayLimit: "(up to 3)",
@@ -171,8 +167,6 @@ export const en = {
       /** the button that closes the calendar */
       done: "Done",
     },
-    time: "Time of day",
-    times: ["Morning", "Afternoon", "Evening"],
     submit: "Send on WhatsApp",
     /** On the booking page, when it was opened from an artist's card or profile. */
     artist: "Artist",
@@ -183,12 +177,9 @@ export const en = {
       greeting: "Hi Myst! I'd like to book: {service}.",
       /** only when the booking is with a chosen artist */
       artist: "Artist: {artist}",
-      name: "Name: {name}",
-      idea: "Idea: {idea}",
       day: "Preferred day: {day}",
       /** when more than one day is picked; {days} are separated by "; " */
       days: "Preferred days: {days}",
-      time: "Time of day: {time}",
     },
   },
   artists: {

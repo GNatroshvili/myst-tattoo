@@ -95,9 +95,11 @@ export function IdeaSection({ lang, dict, page = false, preset }: Props) {
           no script. Further down the home page it reveals when scrolled to. */}
       {page ? <div className="enter">{heading}</div> : <Reveal>{heading}</Reveal>}
 
-      {/* explicit minmax(0,…) tracks so the day picker scrolls instead of widening the form */}
-      <div className="mx-auto mt-[34px] grid max-w-[960px] grid-cols-[minmax(0,1fr)] items-start gap-[26px] md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
-        <Reveal className="min-w-0">
+      {/* explicit minmax(0,…) tracks so the day picker scrolls instead of widening the form.
+          Side by side the two columns are one height: the shorter one is stretched
+          (the form down to its button, the steps' column in its last card). */}
+      <div className="mx-auto mt-[34px] grid max-w-[960px] grid-cols-[minmax(0,1fr)] gap-[26px] md:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
+        <Reveal className="flex min-w-0 flex-col">
           <Suspense fallback={<IdeaFormSkeleton />}>
             <IdeaFormWithDays lang={lang} t={dict.form} preset={preset} />
           </Suspense>
@@ -128,7 +130,7 @@ export function IdeaSection({ lang, dict, page = false, preset }: Props) {
 
           <Reveal
             delay={0.34}
-            className="rounded-[14px] border border-cream/16 bg-[radial-gradient(90%_160%_at_85%_80%,rgba(125,46,85,0.72),rgba(125,46,85,0)_72%),linear-gradient(90deg,#120c0e,#170d12)] px-6 pb-6 pt-[22px] sm:px-7"
+            className="flex-1 rounded-[14px] border border-cream/16 bg-[radial-gradient(90%_160%_at_85%_80%,rgba(125,46,85,0.72),rgba(125,46,85,0)_72%),linear-gradient(90deg,#120c0e,#170d12)] px-6 pb-6 pt-[22px] sm:px-7"
           >
             <Sub className="text-[16px] leading-[22px] text-cream">{t.directTitle}</Sub>
             <div className="mt-4 flex flex-wrap gap-x-3 gap-y-2.5">
