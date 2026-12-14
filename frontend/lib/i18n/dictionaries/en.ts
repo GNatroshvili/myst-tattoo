@@ -133,7 +133,7 @@ export const en = {
     title: "Tell us your idea",
     lead: "Fill in the form and a ready-made WhatsApp message opens. We'll reply to agree the details.",
     steps: [
-      { title: "Send your idea", text: "A few words is enough: design, placement, size." },
+      { title: "Pick a service and days", text: "Mark up to three days that suit you and send it on WhatsApp." },
       { title: "Talk it through", text: "The artist replies to go over the details and the price." },
       { title: "Meet at the studio", text: "We agree on a day and time." },
     ],
