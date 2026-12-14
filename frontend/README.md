@@ -96,8 +96,9 @@ What a search engine or a link preview is told about a page is written in one pl
 - The studio's address, hours and phone are in `lib/site.ts` and must match its Google Business Profile.
   The phone number can also be set in the admin panel ("Contact"); a number saved there replaces
   `lib/site.ts`'s on every page (`lib/studio.ts`), so keep the profile in step with it.
-- All addresses start with `SITE_URL` (see `.env.example`); set `GOOGLE_SITE_VERIFICATION` /
-  `BING_SITE_VERIFICATION` to prove ownership in the search consoles.
+- All addresses start with `SITE_URL` (see `.env.example`). Every page carries the studio's Google Search
+  Console code (`app/[lang]/layout.tsx`), which proves ownership there; `GOOGLE_SITE_VERIFICATION` names
+  another one, and `BING_SITE_VERIFICATION` does the same for Bing Webmaster Tools.
 - For crawlers the answer waits until the page's `<head>` is complete and carries the page's true status
   (`htmlLimitedBots` in `next.config.ts`): a real 404 for an address with nothing behind it, 308 for an old
   one. Visitors get the instant shell first, which always starts as 200.

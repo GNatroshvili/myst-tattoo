@@ -12,6 +12,14 @@ import { getStudioContact } from "@/lib/studio";
 import { fontVariables } from "../fonts";
 import "../globals.css";
 
+/**
+ * The code Google Search Console gave the studio ("HTML tag" method) to prove
+ * that myststudio.net is its site. Google reads it again from time to time, so
+ * it stays in the pages. GOOGLE_SITE_VERIFICATION names another one, and set
+ * empty it leaves the tag out.
+ */
+const STUDIO_GOOGLE_VERIFICATION = "D3aQ74sYiDahFKorU11nKIfmfv4fkdBQEtEfvaolgHw";
+
 /** One static page per language: /en and /ka. */
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -27,8 +35,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
   const { meta } = dictionaryFor(lang);
-  // set by hand in the search engines' own consoles, to prove the site is the studio's
-  const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  // given by the search engines' own consoles, to prove the site is the studio's
+  const google = (process.env.GOOGLE_SITE_VERIFICATION ?? STUDIO_GOOGLE_VERIFICATION).trim();
   const bing = process.env.BING_SITE_VERIFICATION?.trim();
   return {
     // relative addresses in metadata (the share image, a photo under /uploads) start from here

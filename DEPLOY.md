@@ -73,7 +73,7 @@ still go to `backend/uploads/` and the database is the local MongoDB.
    | `API_URL` | The backend's production address, e.g. `https://<backend>.vercel.app` (no trailing slash) |
    | `NEXT_PUBLIC_WHATSAPP_NUMBER` | The studio's WhatsApp number, digits only. Used while no number is saved in the admin panel ("Contact"); a number saved there takes its place |
    | `SITE_URL` | The site's public address, exactly as visitors should see it: `https://` and the domain, e.g. `https://myststudio.net`. Every page tells search engines its own address with it (the canonical link, the other-language links, link previews, `/sitemap.xml`, `/robots.txt`). Without it Vercel's production domain for the project is used; set it as soon as the project has more than one domain (with and without `www`), so the one you want listed is the one named |
-   | `GOOGLE_SITE_VERIFICATION` | Optional. The code Google Search Console gives under "HTML tag" (only the value of `content`), to prove the site is yours |
+   | `GOOGLE_SITE_VERIFICATION` | Optional. Every page already carries the studio's own code from Google Search Console ("HTML tag"), kept in `frontend/app/[lang]/layout.tsx`, to prove the site is the studio's. Set this only to name another code (only the value of `content`); set it empty to leave the tag out |
    | `BING_SITE_VERIFICATION` | Optional. The same for Bing Webmaster Tools (the `msvalidate.01` value) |
    | `GOOGLE_PLACES_API_KEY` | Optional. Google key for the Places API (New): the rating and reviews on the home page |
    | `GOOGLE_PLACE_ID` | Optional. The studio's place ID on Google Maps |
@@ -150,7 +150,8 @@ engines" in `frontend/README.md`. Once the site is live at its own domain:
    that start with it.
 2. In [Google Search Console](https://search.google.com/search-console) add the
    site (a "Domain" property through DNS, or a "URL prefix" property with the
-   code in `GOOGLE_SITE_VERIFICATION`), then under **Sitemaps** submit
+   "HTML tag" code: the studio's is already in the pages, another one goes in
+   `GOOGLE_SITE_VERIFICATION`), then under **Sitemaps** submit
    `https://<site>/sitemap.xml`. Do the same in
    [Bing Webmaster Tools](https://www.bing.com/webmasters).
 3. In the studio's Google Business Profile set the website to the same
