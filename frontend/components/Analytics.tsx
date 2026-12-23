@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
-import { measurementId, onConsentChange, readConsent, saveConsent, startAnalytics } from "@/lib/analytics";
+import { analyticsEnabled, onConsentChange, readConsent, saveConsent, startAnalytics } from "@/lib/analytics";
 import { localePath, type Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 
@@ -10,7 +10,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries/en";
 const ON_SERVER = "unknown" as const;
 
 /**
- * Google Analytics, with the visitor's consent (lib/analytics.ts). Until they
+ * Google Analytics and Tag Manager, with the visitor's consent (lib/analytics.ts). Until they
  * choose, a small banner at the bottom of the screen asks; "Allow" starts
  * analytics, "Decline" keeps it off. The choice is kept in the browser, and
  * "Cookie settings" in the footer (ConsentSettings) asks again.
@@ -22,10 +22,10 @@ export function Analytics({ lang, t }: { lang: Locale; t: Dictionary["consent"] 
   const consent = useSyncExternalStore(onConsentChange, readConsent, () => ON_SERVER);
 
   useEffect(() => {
-    if (consent === "granted" && measurementId) startAnalytics(measurementId);
+    if (consent === "granted") startAnalytics();
   }, [consent]);
 
-  if (!measurementId || consent !== null) return null;
+  if (!analyticsEnabled || consent !== null) return null;
 
   return (
     <section
@@ -52,7 +52,7 @@ export function Analytics({ lang, t }: { lang: Locale; t: Dictionary["consent"] 
 
 /** "Cookie settings" in the footer: forgets the choice, so the banner asks again. */
 export function ConsentSettings({ label, className }: { label: string; className?: string }) {
-  if (!measurementId) return null;
+  if (!analyticsEnabled) return null;
   return (
     <button type="button" onClick={() => saveConsent(null)} className={className}>
       {label}

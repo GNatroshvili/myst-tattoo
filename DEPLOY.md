@@ -79,7 +79,8 @@ still go to `backend/uploads/` and the database is the local MongoDB.
    | `GOOGLE_PLACE_ID` | Optional. The studio's place ID on Google Maps |
    | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Optional. Google key for the Maps JavaScript API: the map on the home page |
    | `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` | Optional. A map ID styled in Google Cloud; without it the map uses the site's built-in dark style |
-   | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional. Google Analytics runs, once a visitor allows it in the cookie banner, with the studio's own measurement ID (`G-MSFKLW9V5K`, in `frontend/lib/analytics.ts`). Set this only to send the visits to another property; set it empty to turn analytics and the banner off |
+   | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Optional. Google Analytics runs, once a visitor allows it in the cookie banner, with the studio's own measurement ID (`G-MSFKLW9V5K`, in `frontend/lib/analytics.ts`). Set this only to send the visits to another property; set it empty to turn it off (the banner goes too, unless Tag Manager is on) |
+   | `NEXT_PUBLIC_GTM_ID` | Optional. Google Tag Manager runs, once a visitor allows it in the same banner, with the studio's own container (`GTM-M7HGPRMW`, in `frontend/lib/analytics.ts`). Set this only to use another container; set it empty to leave Tag Manager out. Do not add a "Google tag" with the measurement ID above to the container: the site already sends it, and visits would count twice. Read when the site is built, so redeploy after changing it |
 
 3. In **Settings → Functions**, set the region to the backend's (step 2,
    item 4: `fra1`). Every page reads the backend while it is being sent, so the two

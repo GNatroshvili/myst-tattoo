@@ -20,9 +20,9 @@ export const standardPolicy: Localized = {
 
 # Visit statistics (Google Analytics)
 
-If you allow it in the banner at the bottom of the screen, the site uses Google Analytics to count visits: which pages are opened, how long they stay open, where visitors come from (a search, a link, Instagram), the country and city, and the type of device, browser and screen. For this Google sets cookies in your browser (their names begin with "_ga") and keeps them for up to two years. We see only these totals, never who you are. Nothing is used for advertising.
+If you allow it in the banner at the bottom of the screen, the site uses Google Analytics to count visits: which pages are opened, how long they stay open, where visitors come from (a search, a link, Instagram), the country and city, and the type of device, browser and screen. For this Google sets cookies in your browser (their names begin with "_ga") and keeps them for up to two years. We see only these totals, never who you are. Nothing is used for advertising. Part of this counting is set up through Google Tag Manager, which is loaded with it.
 
-If you decline, or do not answer, Google Analytics is not loaded and sets no cookies. You can change your choice at any time with "Cookie settings" at the bottom of every page; when you withdraw your consent, the cookies are deleted.
+If you decline, or do not answer, neither Google Analytics nor Google Tag Manager is loaded, and they set no cookies. You can change your choice at any time with "Cookie settings" at the bottom of every page; when you withdraw your consent, the cookies are deleted.
 
 Google handles this data under its own rules: see the Google Privacy Policy (https://policies.google.com/privacy) and how Google uses data from sites that use its services (https://policies.google.com/technologies/partner-sites). Google may process it on servers outside Georgia.
 
@@ -60,9 +60,9 @@ If this policy changes, the new text is published on this page.`,
 
 # ვიზიტების სტატისტიკა (Google Analytics)
 
-თუ ეკრანის ქვედა ნაწილში გამოჩენილ ბანერში თანხმობას მოგვცემ, საიტი ვიზიტების დასათვლელად Google Analytics-ს იყენებს: რომელი გვერდები იხსნება, რამდენ ხანს რჩება ღია, საიდან მოდიან სტუმრები (ძიებიდან, ბმულიდან, Instagram-იდან), ქვეყანა და ქალაქი, მოწყობილობის, ბრაუზერისა და ეკრანის ტიპი. ამისთვის Google შენს ბრაუზერში ქუქი-ფაილებს ინახავს (მათი სახელები „_ga“-თი იწყება) ორ წლამდე ვადით. ჩვენ მხოლოდ ამ ჯამურ მონაცემებს ვხედავთ და არასდროს ვიცით, ვინ ხარ. რეკლამისთვის არაფერს ვიყენებთ.
+თუ ეკრანის ქვედა ნაწილში გამოჩენილ ბანერში თანხმობას მოგვცემ, საიტი ვიზიტების დასათვლელად Google Analytics-ს იყენებს: რომელი გვერდები იხსნება, რამდენ ხანს რჩება ღია, საიდან მოდიან სტუმრები (ძიებიდან, ბმულიდან, Instagram-იდან), ქვეყანა და ქალაქი, მოწყობილობის, ბრაუზერისა და ეკრანის ტიპი. ამისთვის Google შენს ბრაუზერში ქუქი-ფაილებს ინახავს (მათი სახელები „_ga“-თი იწყება) ორ წლამდე ვადით. ჩვენ მხოლოდ ამ ჯამურ მონაცემებს ვხედავთ და არასდროს ვიცით, ვინ ხარ. რეკლამისთვის არაფერს ვიყენებთ. ამ სტატისტიკის ნაწილი Google Tag Manager-ით იმართება, რომელიც მასთან ერთად იტვირთება.
 
-თუ უარს იტყვი ან არ უპასუხებ, Google Analytics არ იტვირთება და ქუქი-ფაილებს არ ინახავს. არჩევანის შეცვლა ნებისმიერ დროს შეგიძლია ყველა გვერდის ბოლოში არსებული ღილაკით „ქუქი-ფაილების პარამეტრები“; თანხმობის გაუქმებისას ქუქი-ფაილები იშლება.
+თუ უარს იტყვი ან არ უპასუხებ, არც Google Analytics იტვირთება და არც Google Tag Manager, და ქუქი-ფაილებს არ ინახავენ. არჩევანის შეცვლა ნებისმიერ დროს შეგიძლია ყველა გვერდის ბოლოში არსებული ღილაკით „ქუქი-ფაილების პარამეტრები“; თანხმობის გაუქმებისას ქუქი-ფაილები იშლება.
 
 ამ მონაცემებს Google თავისი წესებით ამუშავებს: იხილე Google-ის კონფიდენციალურობის პოლიტიკა (https://policies.google.com/privacy) და როგორ იყენებს Google იმ საიტების მონაცემებს, რომლებიც მის სერვისებს იყენებენ (https://policies.google.com/technologies/partner-sites). Google-მა ისინი შეიძლება საქართველოს ფარგლებს გარეთ არსებულ სერვერებზე დაამუშაოს.
 
